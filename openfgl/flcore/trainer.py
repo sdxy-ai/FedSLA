@@ -94,6 +94,17 @@ class FGLTrainer:
         for client_id in range(self.args.num_clients):
             if self.args.evaluation_mode == "local_model_on_local_data":
                 num_samples = self.clients[client_id].task.num_samples
+
+
+
+
+
+
+
+
+
+
+                
                 result = self.clients[client_id].task.evaluate()
             elif self.args.evaluation_mode == "local_model_on_global_data":
                 num_samples = self.server.task.num_samples

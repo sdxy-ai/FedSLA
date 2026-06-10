@@ -38,6 +38,16 @@ def load_graph_cls_default_model(args, input_dim, output_dim, client_id=None):
     elif model_name == "global_sag":
         from openfgl.model.global_sag import GlobalSAG
         return GlobalSAG(input_dim=input_dim, hid_dim=args.hid_dim, output_dim=output_dim, num_layers=args.num_layers, dropout=args.dropout)
+    elif model_name == "fedsla_cheb":
+        from openfgl.model.fedsla_cheb import FedSLAGNN
+        return FedSLAGNN(
+        in_channels=input_dim,
+        hidden_channels=args.hid_dim,
+        num_classes=output_dim,
+        K=getattr(args, 'cheb_k', 5),
+        r=getattr(args, 'adapter_rank', 4),
+        dropout=args.dropout
+        )
 
 
 

@@ -78,7 +78,7 @@ class FedTADClient(BaseClient):
         ckr_filename = os.path.join(ckr_root, f"client_{self.client_id}.pt")
         
         if os.path.exists(ckr_filename):
-            ckr = torch.load(ckr_filename).to(self.device)
+            ckr = torch.load(ckr_filename, weights_only=False).to(self.device)
         else:
             ckr = torch.zeros(self.task.num_global_classes).to(self.device)
             data = self.task.data  

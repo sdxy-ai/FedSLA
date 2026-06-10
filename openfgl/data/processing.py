@@ -72,7 +72,7 @@ def random_feature_sparsity(args: argparse.ArgumentParser, splitted_data: dict, 
     """
     mask_filename = osp.join(processed_dir, "sparsity", f"random_feature_sparsity_{mask_prob:.2f}_client_{client_id}.pt")
     if osp.exists(mask_filename):
-        mask = torch.load(mask_filename)
+        mask = torch.load(mask_filename, weights_only=False)
     else:
         os.makedirs(os.path.dirname(mask_filename), exist_ok=True)
         mask = torch.ones_like(splitted_data["data"].x, dtype=torch.float32)
@@ -123,7 +123,7 @@ def random_feature_noise(args: argparse.ArgumentParser, splitted_data: dict, pro
     """
     noise_filename = osp.join(processed_dir, "noise", f"random_feature_noise_{noise_std:.2f}_client_{client_id}.pt")
     if os.path.exists(noise_filename):
-        noise = torch.load(noise_filename)
+        noise = torch.load(noise_filename, weights_only=False)
     else:
         os.makedirs(os.path.dirname(noise_filename), exist_ok=True)
         noise = torch.randn_like(splitted_data["data"].x) * noise_std
@@ -166,7 +166,7 @@ def random_label_sparsity(args: argparse.ArgumentParser, splitted_data: dict, pr
     """
     mask_filename = osp.join(processed_dir, "sparsity", f"random_label_sparsity_{mask_prob:.2f}_client_{client_id}.pt")
     if osp.exists(mask_filename):
-        masked_train_mask = torch.load(mask_filename)
+        masked_train_mask = torch.load(mask_filename, weights_only=False)
     else:
         os.makedirs(os.path.dirname(mask_filename), exist_ok=True)
         masked_train_mask = torch.clone(splitted_data["train_mask"])
@@ -210,7 +210,7 @@ def random_label_noise(args: argparse.ArgumentParser, splitted_data: dict, proce
     """
     noise_filename = osp.join(processed_dir, "noise", f"random_label_noise_{noise_prob:.2f}_client_{client_id}.pt")
     if osp.exists(noise_filename):
-        noised_label = torch.load(noise_filename)
+        noised_label = torch.load(noise_filename, weights_only=False)
     else:
         os.makedirs(os.path.dirname(noise_filename), exist_ok=True)
         noised_label = torch.clone(splitted_data["data"].y)
@@ -264,7 +264,7 @@ def random_topology_sparsity(args: argparse.ArgumentParser, splitted_data: dict,
     
     if args.task == "node_cls":
         if osp.exists(masked_edge_index_filename):
-            masked_edge_index = torch.load(masked_edge_index_filename)
+            masked_edge_index = torch.load(masked_edge_index_filename, weights_only=False)
         else:
             os.makedirs(os.path.dirname(masked_edge_index_filename), exist_ok=True)
             edge_index = splitted_data["data"].edge_index
@@ -282,7 +282,7 @@ def random_topology_sparsity(args: argparse.ArgumentParser, splitted_data: dict,
         
     elif args.task == "graph_cls":
         if osp.exists(masked_edge_index_filename):
-            masked_edge_index = torch.load(masked_edge_index_filename)
+            masked_edge_index = torch.load(masked_edge_index_filename, weights_only=False)
 
         else:
             os.makedirs(os.path.dirname(masked_edge_index_filename), exist_ok=True)
@@ -336,7 +336,7 @@ def random_topology_noise(args, splitted_data: dict, processed_dir: str, client_
     
     if args.task == "node_cls":
         if osp.exists(noised_edge_index_filename):
-            noised_edge_index = torch.load(noised_edge_index_filename)
+            noised_edge_index = torch.load(noised_edge_index_filename, weights_only=False)
         else:
             os.makedirs(os.path.dirname(noised_edge_index_filename), exist_ok=True)
             edge_index = splitted_data["data"].edge_index
@@ -361,7 +361,7 @@ def random_topology_noise(args, splitted_data: dict, processed_dir: str, client_
         noised_splitted_data["data"].edge_index = noised_edge_index
     elif args.task == "graph_cls":
         if osp.exists(noised_edge_index_filename):
-            noised_edge_index = torch.load(noised_edge_index_filename)
+            noised_edge_index = torch.load(noised_edge_index_filename, weights_only=False)
 
         else:
             os.makedirs(os.path.dirname(noised_edge_index_filename), exist_ok=True)

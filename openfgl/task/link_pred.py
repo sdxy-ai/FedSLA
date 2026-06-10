@@ -281,11 +281,11 @@ class LinkPredTask(BaseTask):
                 merged_edge_test_path = osp.join(self.train_val_test_path, f"merged_edge_test_{client_id}.pt")
                 
                 
-                glb_merged_edge_index = torch.load(glb_merged_edge_index_path)
-                merged_edge_label = torch.load(merged_edge_label_path)
-                merged_edge_train_mask = torch.load(merged_edge_train_path)
-                merged_edge_val_mask = torch.load(merged_edge_val_path)
-                merged_edge_test_mask = torch.load(merged_edge_test_path)
+                glb_merged_edge_index = torch.load(glb_merged_edge_index_path, weights_only=False)
+                merged_edge_label = torch.load(merged_edge_label_path, weights_only=False)
+                merged_edge_train_mask = torch.load(merged_edge_train_path, weights_only=False)
+                merged_edge_val_mask = torch.load(merged_edge_val_path, weights_only=False)
+                merged_edge_test_mask = torch.load(merged_edge_test_path, weights_only=False)
                 
                 glb_merged_edge_index_list.append(glb_merged_edge_index)
                 glb_label_list.append(merged_edge_label)
@@ -335,12 +335,12 @@ class LinkPredTask(BaseTask):
                 and osp.exists(merged_edge_train_path) and osp.exists(merged_edge_val_path) and osp.exists(merged_edge_test_path) \
                 and osp.exists(glb_merged_edge_index_path): 
                 
-                forward_data = torch.load(forward_data_path)
-                merged_edge_index = torch.load(merged_edge_index_path)
-                merged_edge_label = torch.load(merged_edge_label_path)
-                merged_edge_train_mask = torch.load(merged_edge_train_path)
-                merged_edge_val_mask = torch.load(merged_edge_val_path)
-                merged_edge_test_mask = torch.load(merged_edge_test_path)
+                forward_data = torch.load(forward_data_path, weights_only=False)
+                merged_edge_index = torch.load(merged_edge_index_path, weights_only=False)
+                merged_edge_label = torch.load(merged_edge_label_path, weights_only=False)
+                merged_edge_train_mask = torch.load(merged_edge_train_path, weights_only=False)
+                merged_edge_val_mask = torch.load(merged_edge_val_path, weights_only=False)
+                merged_edge_test_mask = torch.load(merged_edge_test_path, weights_only=False)
             else:
                 forward_data, merged_edge_index, merged_edge_label, \
                 merged_edge_train_mask, merged_edge_val_mask, merged_edge_test_mask = self.local_subgraph_train_val_test_split(self.data, self.args.train_val_test)

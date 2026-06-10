@@ -311,9 +311,9 @@ class GraphClsTask(BaseTask):
             
             if osp.exists(train_path) and osp.exists(val_path) and osp.exists(test_path)\
                 and osp.exists(glb_train_path) and osp.exists(glb_val_path) and osp.exists(glb_test_path): 
-                train_mask = torch.load(train_path)
-                val_mask = torch.load(val_path)
-                test_mask = torch.load(test_path)
+                train_mask = torch.load(train_path, weights_only=False)
+                val_mask = torch.load(val_path, weights_only=False)
+                test_mask = torch.load(test_path, weights_only=False)
             else:
                 train_mask, val_mask, test_mask = self.local_graph_train_val_test_split(self.data, self.args.train_val_test)
                 

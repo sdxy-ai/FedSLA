@@ -109,6 +109,9 @@ def load_client(args, client_id, data, data_dir, message_pool, device):
     elif args.fl_algorithm == "fedgl":
         from openfgl.flcore.fedgl.client import FedGLClient
         return FedGLClient(args, client_id, data, data_dir, message_pool, device)
+    elif args.fl_algorithm == "fedsla":
+        from openfgl.flcore.fedsla.client import FedSLAClient
+        return FedSLAClient(args, client_id, data, data_dir, message_pool, device)
     
 def load_server(args, global_data, data_dir, message_pool, device):
     """
@@ -181,6 +184,9 @@ def load_server(args, global_data, data_dir, message_pool, device):
     elif args.fl_algorithm == "fedgl":
         from openfgl.flcore.fedgl.server import FedGLServer
         return FedGLServer(args, global_data, data_dir, message_pool, device)
+    elif args.fl_algorithm == "fedsla":
+        from openfgl.flcore.fedsla.server import FedSLAServer
+        return FedSLAServer(args, global_data, data_dir, message_pool, device)
     
 def load_optim(args):
     """

@@ -144,7 +144,7 @@ class hERGDataset(InMemoryDataset):
         super().__init__(root, transform, pre_transform, pre_filter,
                          force_reload=force_reload)
 
-        out = fs.torch_load(self.processed_paths[0])
+        out = fs.torch_load(self.processed_paths[0], weights_only=False)
         if not isinstance(out, tuple) or len(out) < 3:
             raise RuntimeError(
                 "The 'data' object was created by an older version of PyG. "

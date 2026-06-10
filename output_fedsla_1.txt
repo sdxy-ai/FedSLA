@@ -1,0 +1,180 @@
+round # 0		sampled_clients: [0, 1, 2, 3, 4]
+[client 0]	loss_train: 0.8031	loss_val: 0.7539	loss_test: 0.9345	accuracy_train: 0.7079	accuracy_val: 0.7119	accuracy_test: 0.7000
+[client 1]	loss_train: 0.6234	loss_val: 0.6502	loss_test: 0.6418	accuracy_train: 0.6804	accuracy_val: 0.6364	accuracy_test: 0.5882
+[client 2]	loss_train: 0.7674	loss_val: 0.7613	loss_test: 0.7993	accuracy_train: 0.3913	accuracy_val: 0.3947	accuracy_test: 0.4000
+[client 3]	loss_train: 1.0153	loss_val: 0.9689	loss_test: 1.0233	accuracy_train: 0.4931	accuracy_val: 0.5000	accuracy_test: 0.4898
+[client 4]	loss_train: 0.6028	loss_val: 0.5821	loss_test: 0.6012	accuracy_train: 0.7308	accuracy_val: 0.7273	accuracy_test: 0.7273
+curr_round: 0	curr_val_accuracy: 0.6029	curr_test_accuracy: 0.5913
+best_round: 0	best_val_accuracy: 0.6029	best_test_accuracy: 0.5913
+--------------------------------------------------
+round # 1		sampled_clients: [0, 1, 2, 3, 4]
+[client 0]	loss_train: 0.6401	loss_val: 0.6302	loss_test: 0.6709	accuracy_train: 0.7079	accuracy_val: 0.7119	accuracy_test: 0.7000
+[client 1]	loss_train: 0.6581	loss_val: 0.6539	loss_test: 0.7179	accuracy_train: 0.6598	accuracy_val: 0.6667	accuracy_test: 0.6471
+[client 2]	loss_train: 0.6811	loss_val: 0.6927	loss_test: 0.6775	accuracy_train: 0.6087	accuracy_val: 0.6053	accuracy_test: 0.6000
+[client 3]	loss_train: 0.6938	loss_val: 0.6976	loss_test: 0.6991	accuracy_train: 0.4931	accuracy_val: 0.5000	accuracy_test: 0.4898
+[client 4]	loss_train: 0.6053	loss_val: 0.6032	loss_test: 0.6161	accuracy_train: 0.7231	accuracy_val: 0.7273	accuracy_test: 0.7273
+curr_round: 1	curr_val_accuracy: 0.6439	curr_test_accuracy: 0.6347
+best_round: 1	best_val_accuracy: 0.6439	best_test_accuracy: 0.6347
+--------------------------------------------------
+round # 2		sampled_clients: [0, 1, 2, 3, 4]
+[client 0]	loss_train: 0.6379	loss_val: 0.6278	loss_test: 0.6710	accuracy_train: 0.7079	accuracy_val: 0.7119	accuracy_test: 0.7000
+[client 1]	loss_train: 0.6486	loss_val: 0.6478	loss_test: 0.6462	accuracy_train: 0.6598	accuracy_val: 0.6667	accuracy_test: 0.6471
+[client 2]	loss_train: 0.6794	loss_val: 0.6931	loss_test: 0.6758	accuracy_train: 0.6087	accuracy_val: 0.6053	accuracy_test: 0.6000
+[client 3]	loss_train: 0.6893	loss_val: 0.6921	loss_test: 0.6928	accuracy_train: 0.4931	accuracy_val: 0.5000	accuracy_test: 0.4898
+[client 4]	loss_train: 0.6027	loss_val: 0.5993	loss_test: 0.6138	accuracy_train: 0.7231	accuracy_val: 0.7273	accuracy_test: 0.7273
+curr_round: 2	curr_val_accuracy: 0.6439	curr_test_accuracy: 0.6347
+best_round: 1	best_val_accuracy: 0.6439	best_test_accuracy: 0.6347
+--------------------------------------------------
+round # 3		sampled_clients: [0, 1, 2, 3, 4]
+[client 0]	loss_train: 0.6382	loss_val: 0.6286	loss_test: 0.6696	accuracy_train: 0.7079	accuracy_val: 0.7119	accuracy_test: 0.7000
+[client 1]	loss_train: 0.6498	loss_val: 0.6513	loss_test: 0.6127	accuracy_train: 0.6598	accuracy_val: 0.6667	accuracy_test: 0.6765
+[client 2]	loss_train: 0.6788	loss_val: 0.6933	loss_test: 0.6754	accuracy_train: 0.6087	accuracy_val: 0.6053	accuracy_test: 0.6000
+[client 3]	loss_train: 0.6882	loss_val: 0.6900	loss_test: 0.6907	accuracy_train: 0.5000	accuracy_val: 0.5000	accuracy_test: 0.4898
+[client 4]	loss_train: 0.6020	loss_val: 0.5983	loss_test: 0.6132	accuracy_train: 0.7231	accuracy_val: 0.7273	accuracy_test: 0.7273
+curr_round: 3	curr_val_accuracy: 0.6439	curr_test_accuracy: 0.6390
+best_round: 1	best_val_accuracy: 0.6439	best_test_accuracy: 0.6347
+--------------------------------------------------
+round # 4		sampled_clients: [0, 1, 2, 3, 4]
+[client 0]	loss_train: 0.6386	loss_val: 0.6299	loss_test: 0.6682	accuracy_train: 0.7079	accuracy_val: 0.7119	accuracy_test: 0.7000
+[client 1]	loss_train: 0.6562	loss_val: 0.6579	loss_test: 0.6188	accuracy_train: 0.6598	accuracy_val: 0.6667	accuracy_test: 0.6765
+[client 2]	loss_train: 0.6769	loss_val: 0.6930	loss_test: 0.6748	accuracy_train: 0.6087	accuracy_val: 0.6053	accuracy_test: 0.6000
+[client 3]	loss_train: 0.6880	loss_val: 0.6888	loss_test: 0.6896	accuracy_train: 0.6597	accuracy_val: 0.6875	accuracy_test: 0.6531
+[client 4]	loss_train: 0.5977	loss_val: 0.5930	loss_test: 0.6099	accuracy_train: 0.7231	accuracy_val: 0.7273	accuracy_test: 0.7273
+curr_round: 4	curr_val_accuracy: 0.6845	curr_test_accuracy: 0.6744
+best_round: 4	best_val_accuracy: 0.6845	best_test_accuracy: 0.6744
+--------------------------------------------------
+round # 5		sampled_clients: [0, 1, 2, 3, 4]
+[client 0]	loss_train: 0.6371	loss_val: 0.6280	loss_test: 0.6668	accuracy_train: 0.7079	accuracy_val: 0.7119	accuracy_test: 0.7000
+[client 1]	loss_train: 0.6591	loss_val: 0.6617	loss_test: 0.6205	accuracy_train: 0.6598	accuracy_val: 0.6667	accuracy_test: 0.6765
+[client 2]	loss_train: 0.6769	loss_val: 0.6932	loss_test: 0.6748	accuracy_train: 0.6087	accuracy_val: 0.6053	accuracy_test: 0.6000
+[client 3]	loss_train: 0.6883	loss_val: 0.6882	loss_test: 0.6891	accuracy_train: 0.7222	accuracy_val: 0.7083	accuracy_test: 0.6327
+[client 4]	loss_train: 0.5893	loss_val: 0.5838	loss_test: 0.6042	accuracy_train: 0.7231	accuracy_val: 0.7273	accuracy_test: 0.7273
+curr_round: 5	curr_val_accuracy: 0.6890	curr_test_accuracy: 0.6700
+best_round: 5	best_val_accuracy: 0.6890	best_test_accuracy: 0.6700
+--------------------------------------------------
+round # 6		sampled_clients: [0, 1, 2, 3, 4]
+[client 0]	loss_train: 0.6361	loss_val: 0.6272	loss_test: 0.6650	accuracy_train: 0.7079	accuracy_val: 0.7119	accuracy_test: 0.7000
+[client 1]	loss_train: 0.6614	loss_val: 0.6647	loss_test: 0.6236	accuracy_train: 0.6598	accuracy_val: 0.6667	accuracy_test: 0.6765
+[client 2]	loss_train: 0.6756	loss_val: 0.6931	loss_test: 0.6747	accuracy_train: 0.6087	accuracy_val: 0.6053	accuracy_test: 0.6000
+[client 3]	loss_train: 0.6884	loss_val: 0.6876	loss_test: 0.6888	accuracy_train: 0.5903	accuracy_val: 0.5417	accuracy_test: 0.5306
+[client 4]	loss_train: 0.5853	loss_val: 0.5794	loss_test: 0.6009	accuracy_train: 0.7231	accuracy_val: 0.7273	accuracy_test: 0.7273
+curr_round: 6	curr_val_accuracy: 0.6529	curr_test_accuracy: 0.6479
+best_round: 5	best_val_accuracy: 0.6890	best_test_accuracy: 0.6700
+--------------------------------------------------
+round # 7		sampled_clients: [0, 1, 2, 3, 4]
+[client 0]	loss_train: 0.6362	loss_val: 0.6279	loss_test: 0.6628	accuracy_train: 0.7079	accuracy_val: 0.7119	accuracy_test: 0.7000
+[client 1]	loss_train: 0.6633	loss_val: 0.6672	loss_test: 0.6259	accuracy_train: 0.6598	accuracy_val: 0.6667	accuracy_test: 0.6765
+[client 2]	loss_train: 0.6745	loss_val: 0.6925	loss_test: 0.6749	accuracy_train: 0.6087	accuracy_val: 0.6053	accuracy_test: 0.6000
+[client 3]	loss_train: 0.6859	loss_val: 0.6858	loss_test: 0.6870	accuracy_train: 0.7222	accuracy_val: 0.7083	accuracy_test: 0.6122
+[client 4]	loss_train: 0.5800	loss_val: 0.5727	loss_test: 0.5973	accuracy_train: 0.7231	accuracy_val: 0.7273	accuracy_test: 0.7273
+curr_round: 7	curr_val_accuracy: 0.6890	curr_test_accuracy: 0.6655
+best_round: 5	best_val_accuracy: 0.6890	best_test_accuracy: 0.6700
+--------------------------------------------------
+round # 8		sampled_clients: [0, 1, 2, 3, 4]
+[client 0]	loss_train: 0.6338	loss_val: 0.6254	loss_test: 0.6600	accuracy_train: 0.7079	accuracy_val: 0.7119	accuracy_test: 0.7000
+[client 1]	loss_train: 0.6670	loss_val: 0.6719	loss_test: 0.6330	accuracy_train: 0.6598	accuracy_val: 0.6364	accuracy_test: 0.6765
+[client 2]	loss_train: 0.6737	loss_val: 0.6920	loss_test: 0.6751	accuracy_train: 0.6087	accuracy_val: 0.6053	accuracy_test: 0.6000
+[client 3]	loss_train: 0.6850	loss_val: 0.6845	loss_test: 0.6859	accuracy_train: 0.7083	accuracy_val: 0.7083	accuracy_test: 0.6122
+[client 4]	loss_train: 0.5705	loss_val: 0.5620	loss_test: 0.5905	accuracy_train: 0.7231	accuracy_val: 0.7273	accuracy_test: 0.7273
+curr_round: 8	curr_val_accuracy: 0.6845	curr_test_accuracy: 0.6655
+best_round: 5	best_val_accuracy: 0.6890	best_test_accuracy: 0.6700
+--------------------------------------------------
+round # 9		sampled_clients: [0, 1, 2, 3, 4]
+[client 0]	loss_train: 0.6323	loss_val: 0.6242	loss_test: 0.6579	accuracy_train: 0.7079	accuracy_val: 0.7119	accuracy_test: 0.7000
+[client 1]	loss_train: 0.6662	loss_val: 0.6723	loss_test: 0.6322	accuracy_train: 0.6598	accuracy_val: 0.6364	accuracy_test: 0.6765
+[client 2]	loss_train: 0.6717	loss_val: 0.6909	loss_test: 0.6755	accuracy_train: 0.6087	accuracy_val: 0.6053	accuracy_test: 0.6000
+[client 3]	loss_train: 0.6842	loss_val: 0.6834	loss_test: 0.6854	accuracy_train: 0.7222	accuracy_val: 0.6875	accuracy_test: 0.6122
+[client 4]	loss_train: 0.5634	loss_val: 0.5546	loss_test: 0.5862	accuracy_train: 0.7231	accuracy_val: 0.7273	accuracy_test: 0.7273
+curr_round: 9	curr_val_accuracy: 0.6800	curr_test_accuracy: 0.6655
+best_round: 5	best_val_accuracy: 0.6890	best_test_accuracy: 0.6700
+--------------------------------------------------
+round # 10		sampled_clients: [0, 1, 2, 3, 4]
+[client 0]	loss_train: 0.6304	loss_val: 0.6230	loss_test: 0.6536	accuracy_train: 0.7079	accuracy_val: 0.7119	accuracy_test: 0.7000
+[client 1]	loss_train: 0.6632	loss_val: 0.6700	loss_test: 0.6273	accuracy_train: 0.6598	accuracy_val: 0.6364	accuracy_test: 0.6765
+[client 2]	loss_train: 0.6700	loss_val: 0.6896	loss_test: 0.6761	accuracy_train: 0.6087	accuracy_val: 0.6053	accuracy_test: 0.6000
+[client 3]	loss_train: 0.6812	loss_val: 0.6808	loss_test: 0.6830	accuracy_train: 0.7014	accuracy_val: 0.6875	accuracy_test: 0.7551
+[client 4]	loss_train: 0.5582	loss_val: 0.5483	loss_test: 0.5827	accuracy_train: 0.7231	accuracy_val: 0.7273	accuracy_test: 0.7273
+curr_round: 10	curr_val_accuracy: 0.6800	curr_test_accuracy: 0.6965
+best_round: 5	best_val_accuracy: 0.6890	best_test_accuracy: 0.6700
+--------------------------------------------------
+round # 11		sampled_clients: [0, 1, 2, 3, 4]
+[client 0]	loss_train: 0.6286	loss_val: 0.6222	loss_test: 0.6495	accuracy_train: 0.7079	accuracy_val: 0.7119	accuracy_test: 0.7000
+[client 1]	loss_train: 0.6559	loss_val: 0.6647	loss_test: 0.6158	accuracy_train: 0.6598	accuracy_val: 0.6364	accuracy_test: 0.6765
+[client 2]	loss_train: 0.6672	loss_val: 0.6873	loss_test: 0.6778	accuracy_train: 0.6087	accuracy_val: 0.6053	accuracy_test: 0.6000
+[client 3]	loss_train: 0.6781	loss_val: 0.6784	loss_test: 0.6809	accuracy_train: 0.7153	accuracy_val: 0.6875	accuracy_test: 0.6735
+[client 4]	loss_train: 0.5549	loss_val: 0.5440	loss_test: 0.5803	accuracy_train: 0.7231	accuracy_val: 0.7273	accuracy_test: 0.7273
+curr_round: 11	curr_val_accuracy: 0.6800	curr_test_accuracy: 0.6788
+best_round: 5	best_val_accuracy: 0.6890	best_test_accuracy: 0.6700
+--------------------------------------------------
+round # 12		sampled_clients: [0, 1, 2, 3, 4]
+[client 0]	loss_train: 0.6273	loss_val: 0.6218	loss_test: 0.6453	accuracy_train: 0.7079	accuracy_val: 0.7119	accuracy_test: 0.7000
+[client 1]	loss_train: 0.6510	loss_val: 0.6619	loss_test: 0.6094	accuracy_train: 0.6598	accuracy_val: 0.6061	accuracy_test: 0.6765
+[client 2]	loss_train: 0.6643	loss_val: 0.6859	loss_test: 0.6779	accuracy_train: 0.6087	accuracy_val: 0.6053	accuracy_test: 0.6000
+[client 3]	loss_train: 0.6751	loss_val: 0.6760	loss_test: 0.6789	accuracy_train: 0.7014	accuracy_val: 0.7083	accuracy_test: 0.6122
+[client 4]	loss_train: 0.5554	loss_val: 0.5432	loss_test: 0.5801	accuracy_train: 0.7231	accuracy_val: 0.7273	accuracy_test: 0.7273
+curr_round: 12	curr_val_accuracy: 0.6800	curr_test_accuracy: 0.6655
+best_round: 5	best_val_accuracy: 0.6890	best_test_accuracy: 0.6700
+--------------------------------------------------
+round # 13		sampled_clients: [0, 1, 2, 3, 4]
+[client 0]	loss_train: 0.6255	loss_val: 0.6208	loss_test: 0.6434	accuracy_train: 0.7079	accuracy_val: 0.7119	accuracy_test: 0.7000
+[client 1]	loss_train: 0.6475	loss_val: 0.6613	loss_test: 0.6054	accuracy_train: 0.6495	accuracy_val: 0.6061	accuracy_test: 0.6765
+[client 2]	loss_train: 0.6619	loss_val: 0.6841	loss_test: 0.6790	accuracy_train: 0.6174	accuracy_val: 0.6053	accuracy_test: 0.6000
+[client 3]	loss_train: 0.6716	loss_val: 0.6732	loss_test: 0.6763	accuracy_train: 0.6875	accuracy_val: 0.6875	accuracy_test: 0.6531
+[client 4]	loss_train: 0.5483	loss_val: 0.5347	loss_test: 0.5750	accuracy_train: 0.7231	accuracy_val: 0.7273	accuracy_test: 0.7273
+curr_round: 13	curr_val_accuracy: 0.6755	curr_test_accuracy: 0.6744
+best_round: 5	best_val_accuracy: 0.6890	best_test_accuracy: 0.6700
+--------------------------------------------------
+round # 14		sampled_clients: [0, 1, 2, 3, 4]
+[client 0]	loss_train: 0.6241	loss_val: 0.6202	loss_test: 0.6408	accuracy_train: 0.7079	accuracy_val: 0.7119	accuracy_test: 0.7000
+[client 1]	loss_train: 0.6422	loss_val: 0.6577	loss_test: 0.5982	accuracy_train: 0.6495	accuracy_val: 0.6061	accuracy_test: 0.6765
+[client 2]	loss_train: 0.6576	loss_val: 0.6824	loss_test: 0.6795	accuracy_train: 0.6435	accuracy_val: 0.6579	accuracy_test: 0.6000
+[client 3]	loss_train: 0.6675	loss_val: 0.6699	loss_test: 0.6737	accuracy_train: 0.7083	accuracy_val: 0.7083	accuracy_test: 0.6531
+[client 4]	loss_train: 0.5451	loss_val: 0.5291	loss_test: 0.5723	accuracy_train: 0.7231	accuracy_val: 0.7273	accuracy_test: 0.7273
+curr_round: 14	curr_val_accuracy: 0.6892	curr_test_accuracy: 0.6744
+best_round: 14	best_val_accuracy: 0.6892	best_test_accuracy: 0.6744
+--------------------------------------------------
+round # 15		sampled_clients: [0, 1, 2, 3, 4]
+[client 0]	loss_train: 0.6204	loss_val: 0.6170	loss_test: 0.6352	accuracy_train: 0.7079	accuracy_val: 0.7119	accuracy_test: 0.7000
+[client 1]	loss_train: 0.6375	loss_val: 0.6556	loss_test: 0.5926	accuracy_train: 0.6495	accuracy_val: 0.6061	accuracy_test: 0.6765
+[client 2]	loss_train: 0.6550	loss_val: 0.6813	loss_test: 0.6792	accuracy_train: 0.6435	accuracy_val: 0.6842	accuracy_test: 0.6000
+[client 3]	loss_train: 0.6639	loss_val: 0.6669	loss_test: 0.6710	accuracy_train: 0.7014	accuracy_val: 0.6875	accuracy_test: 0.6531
+[client 4]	loss_train: 0.5374	loss_val: 0.5196	loss_test: 0.5668	accuracy_train: 0.7385	accuracy_val: 0.7273	accuracy_test: 0.7273
+curr_round: 15	curr_val_accuracy: 0.6892	curr_test_accuracy: 0.6744
+best_round: 15	best_val_accuracy: 0.6892	best_test_accuracy: 0.6744
+--------------------------------------------------
+round # 16		sampled_clients: [0, 1, 2, 3, 4]
+[client 0]	loss_train: 0.6176	loss_val: 0.6153	loss_test: 0.6297	accuracy_train: 0.7022	accuracy_val: 0.7119	accuracy_test: 0.7000
+[client 1]	loss_train: 0.6322	loss_val: 0.6539	loss_test: 0.5868	accuracy_train: 0.6495	accuracy_val: 0.6061	accuracy_test: 0.6765
+[client 2]	loss_train: 0.6523	loss_val: 0.6797	loss_test: 0.6801	accuracy_train: 0.6435	accuracy_val: 0.7105	accuracy_test: 0.6250
+[client 3]	loss_train: 0.6598	loss_val: 0.6635	loss_test: 0.6683	accuracy_train: 0.7014	accuracy_val: 0.6875	accuracy_test: 0.6327
+[client 4]	loss_train: 0.5349	loss_val: 0.5152	loss_test: 0.5637	accuracy_train: 0.7462	accuracy_val: 0.7500	accuracy_test: 0.7273
+curr_round: 16	curr_val_accuracy: 0.6982	curr_test_accuracy: 0.6743
+best_round: 16	best_val_accuracy: 0.6982	best_test_accuracy: 0.6743
+--------------------------------------------------
+round # 17		sampled_clients: [0, 1, 2, 3, 4]
+[client 0]	loss_train: 0.6157	loss_val: 0.6146	loss_test: 0.6271	accuracy_train: 0.7022	accuracy_val: 0.7288	accuracy_test: 0.7167
+[client 1]	loss_train: 0.6278	loss_val: 0.6530	loss_test: 0.5824	accuracy_train: 0.6598	accuracy_val: 0.6061	accuracy_test: 0.6765
+[client 2]	loss_train: 0.6494	loss_val: 0.6783	loss_test: 0.6811	accuracy_train: 0.6783	accuracy_val: 0.7105	accuracy_test: 0.6250
+[client 3]	loss_train: 0.6554	loss_val: 0.6600	loss_test: 0.6653	accuracy_train: 0.6875	accuracy_val: 0.6875	accuracy_test: 0.6327
+[client 4]	loss_train: 0.5332	loss_val: 0.5118	loss_test: 0.5614	accuracy_train: 0.7615	accuracy_val: 0.7500	accuracy_test: 0.7273
+curr_round: 17	curr_val_accuracy: 0.7028	curr_test_accuracy: 0.6787
+best_round: 17	best_val_accuracy: 0.7028	best_test_accuracy: 0.6787
+--------------------------------------------------
+round # 18		sampled_clients: [0, 1, 2, 3, 4]
+[client 0]	loss_train: 0.6135	loss_val: 0.6145	loss_test: 0.6233	accuracy_train: 0.7079	accuracy_val: 0.7288	accuracy_test: 0.7167
+[client 1]	loss_train: 0.6230	loss_val: 0.6504	loss_test: 0.5771	accuracy_train: 0.6701	accuracy_val: 0.6061	accuracy_test: 0.6765
+[client 2]	loss_train: 0.6463	loss_val: 0.6769	loss_test: 0.6824	accuracy_train: 0.6783	accuracy_val: 0.6842	accuracy_test: 0.6500
+[client 3]	loss_train: 0.6509	loss_val: 0.6566	loss_test: 0.6622	accuracy_train: 0.6875	accuracy_val: 0.6667	accuracy_test: 0.6327
+[client 4]	loss_train: 0.5294	loss_val: 0.5067	loss_test: 0.5586	accuracy_train: 0.7615	accuracy_val: 0.7727	accuracy_test: 0.7273
+curr_round: 18	curr_val_accuracy: 0.6981	curr_test_accuracy: 0.6831
+best_round: 17	best_val_accuracy: 0.7028	best_test_accuracy: 0.6787
+--------------------------------------------------
+round # 19		sampled_clients: [0, 1, 2, 3, 4]
+[client 0]	loss_train: 0.6120	loss_val: 0.6136	loss_test: 0.6212	accuracy_train: 0.6966	accuracy_val: 0.7288	accuracy_test: 0.7167
+[client 1]	loss_train: 0.6175	loss_val: 0.6490	loss_test: 0.5719	accuracy_train: 0.6701	accuracy_val: 0.6061	accuracy_test: 0.6765
+[client 2]	loss_train: 0.6446	loss_val: 0.6756	loss_test: 0.6838	accuracy_train: 0.7043	accuracy_val: 0.6842	accuracy_test: 0.6500
+[client 3]	loss_train: 0.6476	loss_val: 0.6547	loss_test: 0.6604	accuracy_train: 0.6597	accuracy_val: 0.6667	accuracy_test: 0.6327
+[client 4]	loss_train: 0.5253	loss_val: 0.5012	loss_test: 0.5544	accuracy_train: 0.7692	accuracy_val: 0.7955	accuracy_test: 0.7273
+curr_round: 19	curr_val_accuracy: 0.7026	curr_test_accuracy: 0.6831
+best_round: 17	best_val_accuracy: 0.7028	best_test_accuracy: 0.6787
+--------------------------------------------------
