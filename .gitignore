@@ -1,0 +1,39 @@
+# ===== 实验输出与日志（截图中大量 output_*.txt） =====
+output*.txt
+*.log
+
+# ===== 数据集目录（通常体积大，不应进版本库） =====
+data/
+dataset/
+
+# ===== Python 缓存与编译产物 =====
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+
+# ===== 虚拟环境 =====
+venv/
+env/
+.env
+
+# ===== 模型检查点与结果 =====
+*.pt
+*.pth
+*.ckpt
+checkpoints/
+results/
+
+# ===== IDE 配置 =====
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# ===== 操作系统文件 =====
+.DS_Store
+Thumbs.db
+
+# ===== 文档构建产物（如果有） =====
+docs/_build/
