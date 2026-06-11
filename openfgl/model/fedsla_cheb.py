@@ -65,16 +65,17 @@ class FedSLAGNN(nn.Module):
     
     def global_state_dict(self):
         """
-        只返回全局参数（过滤掉本地 Adapter A/B）
-        用于上传给服务器
+        只返回全局参数：
+        - 过滤掉本地 Adapter (A/B)
+        - 过滤掉输入层 conv1（跨域时各客户端特征维度不同，无法聚合）
         """
         return {k: v for k, v in self.state_dict().items() 
-                if not (k.endswith('.A') or k.endswith('.B'))}
+                if not (k.startswith('conv1.') or k.endswith('.A') or k.endswith('.B'))}
     
     def load_global_state_dict(self, state_dict):
         """
-        只加载全局参数，不覆盖本地 A/B
+        只加载全局参数：不覆盖本地 conv1 和 Adapter
         """
         global_dict = {k: v for k, v in state_dict.items() 
-                       if not (k.endswith('.A') or k.endswith('.B'))}
+                    if not (k.startswith('conv1.') or k.endswith('.A') or k.endswith('.B'))}
         self.load_state_dict(global_dict, strict=False)

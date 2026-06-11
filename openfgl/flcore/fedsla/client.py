@@ -78,8 +78,22 @@ class FedSLAClient(BaseClient):
                 opt_global.step()
         
         
+    # def send_message(self):
+    #     self.message_pool[f"client_{self.client_id}"] = {
+    #         "num_samples": self.task.num_samples,  # 直接用只读属性
+    #         "global_state": self.task.model.global_state_dict()
+    #     }
     def send_message(self):
+        global_state = self.task.model.global_state_dict()
+        
+        # === 验证点：打印上传参数名，断言不能有 A/B ===
+        upload_keys = list(global_state.keys())
+        has_adapter = any(k.endswith(('.A', '.B')) for k in upload_keys)
+        # print(f"[Client {self.client_id}] Uploading {len(upload_keys)} params, contains Adapter: {has_adapter}")
+        if has_adapter:
+            raise RuntimeError(f"Adapter leaked! Keys: {upload_keys}")
+        
         self.message_pool[f"client_{self.client_id}"] = {
-            "num_samples": self.task.num_samples,  # 直接用只读属性
-            "global_state": self.task.model.global_state_dict()
-        }
+            "num_samples": self.task.num_samples,
+            "global_state": global_state
+    }

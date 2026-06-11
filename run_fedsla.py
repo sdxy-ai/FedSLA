@@ -36,7 +36,7 @@ args.seed = 42
 args.device = "cuda"
 
 # === 联邦配置 ===
-args.num_rounds = 20
+args.num_rounds = 2
 args.sample_rate = 1.0       # 每轮采样比例，1.0 表示全选
 
 # 启动

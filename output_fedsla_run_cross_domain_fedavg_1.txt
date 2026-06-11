@@ -1,0 +1,14 @@
+============================================================
+FedAvg Cross-Domain Experiment
+Datasets: ['BZR', 'PROTEINS', 'NCI1']
+Clients: 3
+============================================================
+round # 0		sampled_clients: [0, 1, 2]
+Traceback (most recent call last):
+  File "/home/sdxy/project/OpenFGL-main/OpenFGL/run_cross_domain_fedavg.py", line 42, in <module>
+    trainer.train()
+  File "/home/sdxy/project/OpenFGL-main/OpenFGL/openfgl/flcore/trainer.py", line 59, in train
+    self.server.send_message()
+  File "/home/sdxy/project/OpenFGL-main/OpenFGL/openfgl/flcore/fedavg/server.py", line 53, in send_message
+    "weight": list(self.task.model.parameters())
+AttributeError: 'GraphClsTask' object has no attribute 'model'
