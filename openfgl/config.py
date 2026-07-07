@@ -17,7 +17,13 @@ supported_graph_fl_task = ["graph_cls", "graph_reg"]
 supported_subgraph_fl_task = ["node_cls", "link_pred", "node_clust"]
 
 
-supported_fl_algorithm = ["isolate", "fedavg", "fedprox", "scaffold", "moon", "feddc", "fedproto", "fedtgp", "fedpub", "fedstar", "fedgta", "fedtad", "gcfl_plus", "fedsage_plus", "adafgl", "feddep", "fggp", "fgssl", "fedgl"]
+# supported_fl_algorithm = ["isolate", "fedavg", "fedprox", "scaffold", "moon", "feddc", "fedproto", "fedtgp", "fedpub", "fedstar", "fedgta", "fedtad", "gcfl_plus", "fedsage_plus", "adafgl", "feddep", "fggp", "fgssl", "fedgl"]
+supported_fl_algorithm = [
+    "isolate", "fedavg", "fedprox", "scaffold", "moon", "feddc",
+    "fedproto", "fedtgp", "fedpub", "fedstar", "fedgta", "fedtad",
+    "gcfl_plus", "fedsage_plus", "adafgl", "feddep", "fggp",
+    "fgssl", "fedgl", "fedsla"
+]
 
 
 supported_metrics = ["accuracy", "precision", "f1", "recall", "auc", "ap", "clustering_accuracy", "nmi", "ari"]
@@ -101,6 +107,33 @@ parser.add_argument("--dp_q", type=float, default=0.1)
 # for node-level and link-level prediction tasks
 parser.add_argument("--max_degree", type=int, default=5)
 parser.add_argument("--max_epsilon", type=float, default=20)
+
+
+# fedsla
+# parser.add_argument("--cheb_k", type=int, default=5)
+# parser.add_argument("--adapter_rank", type=int, default=4)
+# parser.add_argument("--adapter_alpha", type=float, default=1.0)
+# parser.add_argument("--adapter_epochs", type=int, default=1)
+# parser.add_argument("--global_epochs", type=int, default=5)
+# parser.add_argument("--lambda_spec", type=float, default=1e-4)
+# parser.add_argument("--private_input_layer", action="store_true")
+# parser.add_argument("--skew_alpha", type=float, default=0.5)
+
+parser.add_argument("--cheb_k", type=int, default=5)
+parser.add_argument("--adapter_rank", type=int, default=4)
+parser.add_argument("--adapter_alpha", type=float, default=1.0)
+parser.add_argument("--adapter_reg", type=float, default=1e-4)
+parser.add_argument("--adapter_epochs", type=int, default=1)
+parser.add_argument("--global_epochs", type=int, default=5)
+
+parser.add_argument("--local_head", action="store_true")
+parser.add_argument("--upload_adapter", action="store_true")
+parser.add_argument("--fedsla_variant", type=str, default="spectral_lora",
+                    choices=["spectral_lora", "no_adapter", "full_spectral", "spatial_lora"])
+
+parser.add_argument("--spectral_bins", type=int, default=20)
+parser.add_argument("--log_spectral_every", type=int, default=10)
+parser.add_argument("--save_client_metrics", action="store_true")
 
 # debug
 parser.add_argument("--debug", type=bool, default=False)

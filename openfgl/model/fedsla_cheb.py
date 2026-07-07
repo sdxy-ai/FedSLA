@@ -1,81 +1,250 @@
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
-from torch_geometric.nn import ChebConv, global_mean_pool
+from torch_geometric.nn import global_mean_pool
+
+
+def gcn_norm(edge_index, num_nodes, edge_weight=None, dtype=None):
+    """
+    Pure PyTorch version of GCN normalization.
+
+    Compute:
+        D^{-1/2} A D^{-1/2}
+
+    This version does not depend on torch_scatter.
+    """
+    if edge_weight is None:
+        edge_weight = torch.ones(
+            edge_index.size(1),
+            dtype=dtype,
+            device=edge_index.device,
+        )
+
+    row, col = edge_index[0], edge_index[1]
+
+    deg = torch.zeros(
+        num_nodes,
+        dtype=edge_weight.dtype,
+        device=edge_weight.device,
+    )
+
+    deg.index_add_(0, row, edge_weight)
+
+    deg_inv_sqrt = deg.pow(-0.5)
+    deg_inv_sqrt[deg_inv_sqrt == float("inf")] = 0.0
+
+    norm = deg_inv_sqrt[row] * edge_weight * deg_inv_sqrt[col]
+
+    return edge_index, norm
+
+
+def spmm(edge_index, edge_weight, x, num_nodes):
+    """
+    Sparse message passing using pure PyTorch index_add_.
+
+    Computes:
+        out_i = sum_j edge_weight_ij * x_j
+    """
+    row, col = edge_index[0], edge_index[1]
+
+    out = x.new_zeros((num_nodes, x.size(-1)))
+    out.index_add_(0, row, edge_weight.view(-1, 1) * x[col])
+
+    return out
 
 
 class FedSLAChebConv(nn.Module):
     """
-    ChebConv + 全局谱门控 Theta_g + 低秩 Adapter (A, B)
+    True spectral-coefficient FedSLA Chebyshev convolution.
+
+    H' = sum_k T_k(L) H Theta_i[k]
+    Theta_i[k] = Theta_g[k] + alpha * A_i[k] @ B_i[k]
     """
-    def __init__(self, in_channels, out_channels, K=5, r=4):
+
+    def __init__(
+        self,
+        in_channels,
+        out_channels,
+        K=5,
+        r=4,
+        alpha=1.0,
+        bias=True,
+    ):
         super().__init__()
-        self.K = K
+        self.in_channels = in_channels
         self.out_channels = out_channels
-        
-        # 基础 ChebConv
-        self.cheb = ChebConv(in_channels, out_channels, K)
-        
-        # 全局谱门控
-        self.Theta_g = nn.Parameter(torch.ones(K, out_channels))
-        
-        # 低秩 Adapter
-        self.A = nn.Parameter(torch.randn(K, r) * 0.01)
-        self.B = nn.Parameter(torch.randn(r, out_channels) * 0.01)
-        
+        self.K = K
+        self.r = r
+        self.alpha = alpha
+
+        self.Theta_g = nn.Parameter(
+            torch.empty(K, in_channels, out_channels)
+        )
+
+        self.A = nn.Parameter(
+            torch.empty(K, in_channels, r)
+        )
+
+        self.B = nn.Parameter(
+            torch.empty(K, r, out_channels)
+        )
+
+        if bias:
+            self.bias = nn.Parameter(torch.zeros(out_channels))
+        else:
+            self.register_parameter("bias", None)
+
+        self.reset_parameters()
+
+    def reset_parameters(self):
+        nn.init.xavier_uniform_(self.Theta_g)
+        nn.init.normal_(self.A, std=0.01)
+        nn.init.normal_(self.B, std=0.01)
+        if self.bias is not None:
+            nn.init.zeros_(self.bias)
+
+    def personalized_theta(self):
+        delta = torch.matmul(self.A, self.B)
+        return self.Theta_g + self.alpha * delta
+
+    def adapter_regularization(self):
+        delta = torch.matmul(self.A, self.B)
+        return torch.sum(delta ** 2)
+
     def forward(self, x, edge_index, edge_weight=None):
-        out = self.cheb(x, edge_index, edge_weight)  # [N, out_channels]
-        
-        # 个性化谱门控
-        Theta_i = self.Theta_g + self.A @ self.B  # [K, out_channels]
-        gate = Theta_i.mean(dim=0)  # [out_channels]
-        
-        return out * gate
+        """
+        Forward propagation with Chebyshev recurrence on scaled normalized Laplacian.
+
+        We use normalized Laplacian:
+            L = I - D^{-1/2} A D^{-1/2}
+
+        With lambda_max ≈ 2:
+            L_tilde = 2L / lambda_max - I = L - I = -D^{-1/2} A D^{-1/2}
+
+        Therefore:
+            T_0(L_tilde) X = X
+            T_1(L_tilde) X = -A_norm X
+            T_k(L_tilde) X = 2 L_tilde T_{k-1}(L_tilde)X - T_{k-2}(L_tilde)X
+        """
+        num_nodes = x.size(0)
+
+        edge_index, norm = gcn_norm(
+            edge_index,
+            num_nodes=num_nodes,
+            edge_weight=edge_weight,
+            dtype=x.dtype,
+        )
+
+        theta = self.personalized_theta()
+
+        Tx_0 = x
+        out = Tx_0 @ theta[0]
+
+        if self.K > 1:
+            # L_tilde X = -A_norm X
+            Tx_1 = -spmm(edge_index, norm, x, num_nodes)
+            out = out + Tx_1 @ theta[1]
+
+            Tx_prev_prev = Tx_0
+            Tx_prev = Tx_1
+
+            for k in range(2, self.K):
+                # L_tilde Tx = -A_norm Tx
+                L_tilde_Tx_prev = -spmm(edge_index, norm, Tx_prev, num_nodes)
+                Tx_k = 2.0 * L_tilde_Tx_prev - Tx_prev_prev
+
+                out = out + Tx_k @ theta[k]
+
+                Tx_prev_prev, Tx_prev = Tx_prev, Tx_k
+
+        if self.bias is not None:
+            out = out + self.bias
+
+        return out
+
+    def global_parameter_names(self, prefix=""):
+        return [f"{prefix}Theta_g", f"{prefix}bias"]
 
 
 class FedSLAGNN(nn.Module):
-    """
-    适配 OpenFGL 的图分类模型。
-    forward 必须返回 (embedding, logits)
-    """
-    def __init__(self, in_channels, hidden_channels, num_classes, K=5, r=4, dropout=0.5):
+    def __init__(
+        self,
+        in_channels,
+        hidden_channels,
+        num_classes,
+        K=5,
+        r=4,
+        alpha=1.0,
+        dropout=0.5,
+        local_head=False,
+    ):
         super().__init__()
-        self.conv1 = FedSLAChebConv(in_channels, hidden_channels, K, r)
-        self.conv2 = FedSLAChebConv(hidden_channels, hidden_channels, K, r)
+        self.conv1 = FedSLAChebConv(
+            in_channels, hidden_channels, K=K, r=r, alpha=alpha
+        )
+        self.conv2 = FedSLAChebConv(
+            hidden_channels, hidden_channels, K=K, r=r, alpha=alpha
+        )
         self.fc = nn.Linear(hidden_channels, num_classes)
         self.dropout = dropout
-        
+        self.local_head = local_head
+
     def forward(self, data):
         x, edge_index, batch = data.x, data.edge_index, data.batch
-        
+
         x = self.conv1(x, edge_index)
         x = F.relu(x)
         x = F.dropout(x, p=self.dropout, training=self.training)
-        
+
         x = self.conv2(x, edge_index)
         x = F.relu(x)
-        
-        # 图级表示 (embedding)
+
         embedding = global_mean_pool(x, batch)
-        
-        # 分类 logits
         logits = self.fc(embedding)
-        
         return embedding, logits
-    
+
+    def adapter_regularization(self):
+        reg = 0.0
+        for module in self.modules():
+            if isinstance(module, FedSLAChebConv):
+                reg = reg + module.adapter_regularization()
+        return reg
+
     def global_state_dict(self):
         """
-        只返回全局参数：
-        - 过滤掉本地 Adapter (A/B)
-        - 过滤掉输入层 conv1（跨域时各客户端特征维度不同，无法聚合）
+        默认：
+        1. 不上传 A/B；
+        2. 跨域时不上传 conv1；
+        3. 如果 local_head=True，不上传 fc。
         """
-        return {k: v for k, v in self.state_dict().items() 
-                if not (k.startswith('conv1.') or k.endswith('.A') or k.endswith('.B'))}
-    
+        state = {}
+        for k, v in self.state_dict().items():
+            if k.endswith(".A") or k.endswith(".B"):
+                continue
+            if k.startswith("conv1."):
+                continue
+            if self.local_head and k.startswith("fc."):
+                continue
+            state[k] = v
+        return state
+
     def load_global_state_dict(self, state_dict):
-        """
-        只加载全局参数：不覆盖本地 conv1 和 Adapter
-        """
-        global_dict = {k: v for k, v in state_dict.items() 
-                    if not (k.startswith('conv1.') or k.endswith('.A') or k.endswith('.B'))}
-        self.load_state_dict(global_dict, strict=False)
+        filtered = {}
+        for k, v in state_dict.items():
+            if k.endswith(".A") or k.endswith(".B"):
+                continue
+            if k.startswith("conv1."):
+                continue
+            if self.local_head and k.startswith("fc."):
+                continue
+            filtered[k] = v
+        self.load_state_dict(filtered, strict=False)
+
+    def local_parameter_names(self):
+        names = []
+        for name, _ in self.named_parameters():
+            if name.endswith(".A") or name.endswith(".B"):
+                names.append(name)
+            if self.local_head and name.startswith("fc."):
+                names.append(name)
+        return names
