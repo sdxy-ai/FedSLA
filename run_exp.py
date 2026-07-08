@@ -77,6 +77,13 @@ def parse_args():
     parser.add_argument("--spectral_reduce", type=str, default="fro")
     parser.add_argument("--spectral_max_graphs", type=int, default=50)
 
+    # FedSSP-PyG
+    parser.add_argument("--fedssp_heads", type=int, default=4)
+    parser.add_argument("--pref_alpha", type=float, default=1.0)
+    parser.add_argument("--pgpa_tau", type=float, default=0.0)
+    parser.add_argument("--fedssp_share_mode", type=str, default="official")
+    parser.add_argument("--fedssp_use_cache", type=int, default=1)
+
     return parser.parse_args()
 
 
@@ -140,6 +147,13 @@ def main():
     args.local_head = bool(cli.local_head)
     args.upload_adapter = bool(cli.upload_adapter)
     args.fedsla_variant = "spectral_lora"
+
+    # FedSSP-PyG
+    args.fedssp_heads = cli.fedssp_heads
+    args.pref_alpha = cli.pref_alpha
+    args.pgpa_tau = cli.pgpa_tau
+    args.fedssp_share_mode = cli.fedssp_share_mode
+    args.fedssp_use_cache = bool(cli.fedssp_use_cache)
 
     # metrics and saving
     args.metrics = ["accuracy", "macro_f1"]

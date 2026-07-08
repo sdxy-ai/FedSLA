@@ -210,22 +210,54 @@ def model_numel(model: torch.nn.Module, trainable_only: bool = False) -> int:
     return int(total)
 
 
-def model_adapter_numel(model: torch.nn.Module) -> int:
+def model_adapter_numel(model):
     """
-    Count local adapter parameters.
+    Count lightweight personalized adapter/preference parameters.
 
-    FedSLA adapter parameter names usually end with:
-    - .A
-    - .B
-    - .Delta
+    Supported models:
+        1. FedSLA:
+            parameters ending with .A or .B
+
+        2. Spatial-LoRA:
+            parameters ending with .A or .B
+
+        3. FedSSP-PyG:
+            model.adapter_num_parameters(), usually the preference vector
+
+        4. Other compatible models:
+            parameters named preference
     """
     if model is None:
         return 0
 
+    # Preferred interface for custom models.
+    if hasattr(model, "adapter_num_parameters"):
+        try:
+            value = model.adapter_num_parameters()
+
+            if hasattr(value, "item"):
+                value = value.item()
+
+            return int(value)
+        except Exception:
+            pass
+
     total = 0
 
     for name, param in model.named_parameters():
-        if name.endswith(".A") or name.endswith(".B") or name.endswith(".Delta"):
+        if not param.requires_grad:
+            continue
+
+        # FedSLA / Spatial-LoRA low-rank adapters.
+        if name.endswith(".A") or name.endswith(".B"):
+            total += param.numel()
+
+        # FedSSP-PyG preference vector.
+        elif name == "preference" or name.endswith(".preference"):
+            total += param.numel()
+
+        # Optional compatibility for other adapter naming.
+        elif "adapter" in name.lower() and param.requires_grad:
             total += param.numel()
 
     return int(total)
