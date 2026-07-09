@@ -78,6 +78,19 @@ def parse_args():
     parser.add_argument("--global_epochs", type=int, default=5)
     parser.add_argument("--local_head", type=int, default=0)
     parser.add_argument("--upload_adapter", type=int, default=0)
+    parser.add_argument("--safe_adapter", type=int, default=0)
+    parser.add_argument(
+        "--adapter_scale_candidates",
+        type=str,
+        default="0,0.1,0.25,0.5,1.0",
+    )
+    parser.add_argument("--adapter_warmup_rounds", type=int, default=0)
+    parser.add_argument(
+        "--adapter_gate_metric",
+        type=str,
+        default="accuracy",
+        choices=["accuracy", "macro_f1"],
+    )
 
     # spectral analysis
     parser.add_argument("--save_spectral", type=int, default=0)
@@ -161,6 +174,10 @@ def main():
     args.local_head = bool(cli.local_head)
     args.upload_adapter = bool(cli.upload_adapter)
     args.fedsla_variant = "spectral_lora"
+    args.safe_adapter = bool(cli.safe_adapter)
+    args.adapter_scale_candidates = cli.adapter_scale_candidates
+    args.adapter_warmup_rounds = cli.adapter_warmup_rounds
+    args.adapter_gate_metric = cli.adapter_gate_metric
 
     # FedSSP
     args.fedssp_heads = cli.fedssp_heads

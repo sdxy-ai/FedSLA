@@ -457,6 +457,29 @@ class FGLTrainer:
         else:
             evaluation_result["current_adapter_params_avg"] = 0.0
             evaluation_result["current_adapter_params_total"] = 0
+        
+        if self.args.fl_algorithm.lower() == "fedsla":
+            gates = []
+            gate_scores = []
+
+            for client in self.clients:
+                if hasattr(client, "selected_adapter_scale"):
+                    gates.append(float(client.selected_adapter_scale))
+
+                if hasattr(client, "selected_adapter_score"):
+                    score = client.selected_adapter_score
+                    if score is not None:
+                        gate_scores.append(float(score))
+
+            if len(gates) > 0:
+                evaluation_result["current_adapter_gate_mean"] = float(np.mean(gates))
+                evaluation_result["current_adapter_gate_min"] = float(np.min(gates))
+                evaluation_result["current_adapter_gate_max"] = float(np.max(gates))
+
+            if len(gate_scores) > 0:
+                evaluation_result["current_adapter_gate_score_mean"] = float(
+                    np.mean(gate_scores)
+                )
 
     def _maybe_add_spectral_stats(self, evaluation_result: Dict[str, Any]):
         """
@@ -593,6 +616,13 @@ class FGLTrainer:
             print(
                 f"spectral_delta_mean: {evaluation_result['current_spectral_delta_mean']:.6e}\t"
                 f"spectral_delta_max: {evaluation_result['current_spectral_delta_max']:.6e}"
+            )
+            
+        if "current_adapter_gate_mean" in evaluation_result:
+            print(
+                f"adapter_gate_mean: {evaluation_result['current_adapter_gate_mean']:.4f}\t"
+                f"adapter_gate_min: {evaluation_result['current_adapter_gate_min']:.4f}\t"
+                f"adapter_gate_max: {evaluation_result['current_adapter_gate_max']:.4f}"
             )
 
     def _save_round_outputs(
