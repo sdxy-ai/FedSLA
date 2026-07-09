@@ -1,0 +1,50 @@
+====================================================================================================
+main_bpn_fedavg_gin_seed_0
+flags: PLATEAU_LAST20;CLIENT_COLLAPSE_PROXY
+best_acc= best_f1= best_worst= last20_unique=2
+client_collapse_clients=0;2 client_worst_f1=0.33360323886639676
+====================================================================================================
+main_bpn_fedprox_gin_mu1e1_seed_0
+flags: CLIENT_COLLAPSE_PROXY
+best_acc= best_f1= best_worst= last20_unique=20
+client_collapse_clients=0 client_worst_f1=0.3780476833108412
+====================================================================================================
+main_bpn_fedssp_full_seed_0
+flags: INCOMPLETE_LT_100;CLIENT_COLLAPSE_PROXY
+best_acc= best_f1= best_worst= last20_unique=20
+client_collapse_clients=0;1 client_worst_f1=0.3150638181694082
+====================================================================================================
+smoke_bpn_fedsla_seed_0
+flags: CLIENT_COLLAPSE_PROXY
+best_acc= best_f1= best_worst= last20_unique=2
+client_collapse_clients=0;2 client_worst_f1=0.33360323886639676
+====================================================================================================
+smoke_bpn_fedssp_seed_0
+flags: CLIENT_COLLAPSE_PROXY
+best_acc= best_f1= best_worst= last20_unique=2
+client_collapse_clients=0;2 client_worst_f1=0.33360323886639676
+====================================================================================================
+smoke_sm3a_fedsla_seed_0
+flags: CLIENT_COLLAPSE_PROXY
+best_acc= best_f1= best_worst= last20_unique=1
+client_collapse_clients=1 client_worst_f1=0.3795918367346939
+====================================================================================================
+smoke_sm3a_fedssp_seed_0
+flags: CLIENT_COLLAPSE_PROXY
+best_acc= best_f1= best_worst= last20_unique=2
+client_collapse_clients=0;1 client_worst_f1=0.3333333333333333
+====================================================================================================
+smoke_sm3b_fedssp_seed_0
+flags: CLIENT_COLLAPSE_PROXY
+best_acc= best_f1= best_worst= last20_unique=2
+client_collapse_clients=1 client_worst_f1=0.33360323886639676
+====================================================================================================
+smoke_sm7_fedsla_seed_0
+flags: CLIENT_COLLAPSE_PROXY
+best_acc= best_f1= best_worst= last20_unique=2
+client_collapse_clients=1;2;6 client_worst_f1=0.33360323886639676
+====================================================================================================
+smoke_sm7_fedssp_seed_0
+flags: CLIENT_COLLAPSE_PROXY
+best_acc= best_f1= best_worst= last20_unique=2
+client_collapse_clients=1;2;6 client_worst_f1=0.33360323886639676

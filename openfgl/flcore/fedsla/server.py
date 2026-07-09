@@ -45,25 +45,37 @@ class FedSLAServer(BaseServer):
         if len(global_states) == 0:
             return
 
-        # Aggregate only keys shared by all sampled clients.
         common_keys = set(global_states[0].keys())
+
         for state in global_states[1:]:
             common_keys &= set(state.keys())
 
-        total_samples = float(sum(num_samples))
         avg_state = {}
+
+        agg_weight = getattr(self.args, "agg_weight", "sample")
+
+        if agg_weight not in ["sample", "uniform"]:
+            raise ValueError(f"Unsupported agg_weight: {agg_weight}")
+
+        total_samples = float(sum(num_samples))
 
         for key in sorted(common_keys):
             first_value = global_states[0][key]
 
-            # Non-floating buffers should not be averaged.
             if not torch.is_floating_point(first_value):
                 avg_state[key] = first_value.detach().clone()
                 continue
 
             avg_value = torch.zeros_like(first_value)
+
             for state, n in zip(global_states, num_samples):
-                avg_value += state[key].to(avg_value.device) * (float(n) / total_samples)
+                if agg_weight == "sample":
+                    weight = float(n) / total_samples
+                else:
+                    weight = 1.0 / float(len(global_states))
+
+                avg_value += state[key].to(avg_value.device) * weight
+
             avg_state[key] = avg_value.detach().clone()
 
         self.global_state = avg_state

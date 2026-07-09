@@ -276,6 +276,11 @@ class FGLTrainer:
             tot_samples=tot_samples,
         )
 
+        # Save best validation-selected metrics into metrics.csv.
+        # self.evaluation_result is updated inside _finalize_metric_aggregation().
+        for key, value in self.evaluation_result.items():
+            evaluation_result[key] = value
+
         self._add_communication_stats(evaluation_result)
         self._add_parameter_stats(evaluation_result)
         self._maybe_add_spectral_stats(evaluation_result)

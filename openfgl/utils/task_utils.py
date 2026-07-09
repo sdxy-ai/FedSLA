@@ -134,10 +134,11 @@ def load_graph_cls_default_model(args, input_dim, output_dim, client_id=None):
             num_layers=getattr(args, "num_layers", 3),
             dropout=getattr(args, "dropout", 0.5),
             pref_alpha=getattr(args, "pref_alpha", 1.0),
-            pgpa_tau=getattr(args, "pgpa_tau", 0.0),
+            pgpa_tau=getattr(args, "pgpa_tau", 1.0),
             share_mode=getattr(args, "fedssp_share_mode", "official"),
             use_cache=getattr(args, "fedssp_use_cache", True),
         )
+    
 
     else:
         raise ValueError(

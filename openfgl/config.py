@@ -22,7 +22,7 @@ supported_fl_algorithm = [
     "isolate", "fedavg", "fedprox", "scaffold", "moon", "feddc",
     "fedproto", "fedtgp", "fedpub", "fedstar", "fedgta", "fedtad",
     "gcfl_plus", "fedsage_plus", "adafgl", "feddep", "fggp",
-    "fgssl", "fedgl", "fedsla"
+    "fgssl", "fedgl", "fedsla", "fedssp"
 ]
 
 

@@ -57,7 +57,17 @@ def parse_args():
     parser.add_argument("--optim", type=str, default="adam")
     parser.add_argument("--local_lr", type=float, default=0.001)
     parser.add_argument("--weight_decay", type=float, default=5e-4)
-    parser.add_argument("--mu", type=float, default=1e-3)
+    # FedProx
+    parser.add_argument(
+        "--fedprox_mu",
+        "--mu",
+        dest="fedprox_mu",
+        type=float,
+        default=1e-3,
+        help="FedProx proximal coefficient. --mu is kept as an alias.",
+    )
+    parser.add_argument("--agg_weight", type=str, default="sample", choices=["sample", "uniform"])
+    parser.add_argument("--private_input_layer", type=int, default=0)
 
     # FedSLA
     parser.add_argument("--cheb_k", type=int, default=5)
@@ -77,12 +87,13 @@ def parse_args():
     parser.add_argument("--spectral_reduce", type=str, default="fro")
     parser.add_argument("--spectral_max_graphs", type=int, default=50)
 
-    # FedSSP-PyG
+    # FedSSP
     parser.add_argument("--fedssp_heads", type=int, default=4)
     parser.add_argument("--pref_alpha", type=float, default=1.0)
-    parser.add_argument("--pgpa_tau", type=float, default=0.0)
+    parser.add_argument("--pgpa_tau", type=float, default=1.0)
     parser.add_argument("--fedssp_share_mode", type=str, default="official")
     parser.add_argument("--fedssp_use_cache", type=int, default=1)
+    parser.add_argument("--fedssp_momentum", type=float, default=0.5)
 
     return parser.parse_args()
 
@@ -116,8 +127,8 @@ def main():
     args.skew_alpha = cli.skew_alpha
 
     # algorithm and model
-    args.fl_algorithm = cli.algorithm
-    args.model = [x.strip() for x in cli.model.split(",")]
+    args.fl_algorithm = cli.algorithm.lower()
+    args.model = [x.strip().lower() for x in cli.model.split(",")]
 
     # model hyperparameters
     args.hid_dim = cli.hid_dim
@@ -126,16 +137,19 @@ def main():
 
     # training
     args.num_rounds = cli.rounds
+    args.num_epochs = cli.global_epochs
     args.client_frac = cli.client_frac
     args.sample_rate = cli.client_frac
     args.batch_size = cli.batch_size
     args.optim = cli.optim
     args.local_lr = cli.local_lr
     args.weight_decay = cli.weight_decay
+    args.agg_weight = cli.agg_weight
+    args.private_input_layer = bool(cli.private_input_layer)
 
     # FedProx
-    args.mu = cli.mu
-    args.fedprox_mu = cli.mu
+    args.mu = cli.fedprox_mu
+    args.fedprox_mu = cli.fedprox_mu
 
     # FedSLA
     args.cheb_k = cli.cheb_k
@@ -148,12 +162,13 @@ def main():
     args.upload_adapter = bool(cli.upload_adapter)
     args.fedsla_variant = "spectral_lora"
 
-    # FedSSP-PyG
+    # FedSSP
     args.fedssp_heads = cli.fedssp_heads
     args.pref_alpha = cli.pref_alpha
     args.pgpa_tau = cli.pgpa_tau
     args.fedssp_share_mode = cli.fedssp_share_mode
     args.fedssp_use_cache = bool(cli.fedssp_use_cache)
+    args.fedssp_momentum = cli.fedssp_momentum
 
     # metrics and saving
     args.metrics = ["accuracy", "macro_f1"]
@@ -189,9 +204,18 @@ def main():
     print(f"adapter_rank      : {args.adapter_rank}")
     print(f"adapter_alpha     : {args.adapter_alpha}")
     print(f"adapter_reg       : {args.adapter_reg}")
+    print(f"fedprox_mu        : {args.fedprox_mu}")
+    print(f"global_epochs     : {args.global_epochs}")
+    print(f"adapter_epochs    : {args.adapter_epochs}")
+    print(f"agg_weight        : {args.agg_weight}")
+    print(f"fedssp_heads      : {args.fedssp_heads}")
+    print(f"pgpa_tau          : {args.pgpa_tau}")
+    print(f"fedssp_share_mode : {args.fedssp_share_mode}")
     print(f"save_spectral     : {args.save_spectral}")
     print(f"spectral_reduce   : {args.spectral_reduce}")
+    print(f"fedssp_momentum   : {args.fedssp_momentum}")
     print("=" * 80)
+
 
     trainer = FGLTrainer(args)
     trainer.train()

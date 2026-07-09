@@ -273,6 +273,7 @@ class FedSSPPyGGNN(nn.Module):
 
         self.last_raw_embedding = None
         self.last_adjusted_embedding = None
+        self.has_global_consensus = False
 
         self._eig_cache = {}
 
@@ -395,19 +396,57 @@ class FedSSPPyGGNN(nn.Module):
 
         return adjusted_embedding, logits
 
+    def set_global_consensus(self, global_consensus, enabled=True):
+        """
+        Receive global graph modeling consensus from server.
+
+        PGPA should be enabled only after the server has aggregated at least
+        one valid global consensus from clients.
+        """
+        if global_consensus is None:
+            self.has_global_consensus = False
+            return
+
+        if not isinstance(global_consensus, torch.Tensor):
+            global_consensus = torch.tensor(
+                global_consensus,
+                dtype=self.global_consensus.dtype,
+                device=self.global_consensus.device,
+            )
+
+        self.global_consensus = global_consensus.to(
+            device=self.global_consensus.device,
+            dtype=self.global_consensus.dtype,
+        ).detach()
+
+        self.has_global_consensus = bool(enabled)
+
+
+    def get_local_graph_mean(self):
+        """
+        Return current batch graph feature mean before preference adjustment.
+        """
+        if self.last_raw_embedding is None:
+            return None
+
+        return self.last_raw_embedding.detach().mean(dim=0)
+
+
     def adapter_regularization(self):
         """
-        PGPA-style regularization.
+        FedSSP-style PGPA regularization.
 
-        If pgpa_tau > 0, also align local mean embedding with global consensus.
-        Without explicit server-side global consensus, this term is inactive.
+        Important:
+        - preference L2 is always available;
+        - MSE(local_mean, global_consensus) is used only after a valid
+          global consensus has been aggregated by the server.
         """
         reg = torch.sum(self.preference ** 2)
 
         if (
             self.pgpa_tau > 0
+            and self.has_global_consensus
             and self.last_raw_embedding is not None
-            and self.global_consensus is not None
         ):
             local_mean = self.last_raw_embedding.mean(dim=0)
             reg = reg + self.pgpa_tau * F.mse_loss(
