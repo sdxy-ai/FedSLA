@@ -1,39 +1,104 @@
-# ===== 实验输出与日志（截图中大量 output_*.txt） =====
-output*.txt
-*.log
-
-# ===== 数据集目录（通常体积大，不应进版本库） =====
-data/
-dataset/
-
-# ===== Python 缓存与编译产物 =====
+# ============================================
+# 1. Python 缓存与编译产物
+# ============================================
 __pycache__/
 *.py[cod]
 *$py.class
 *.so
 .Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
 
-# ===== 虚拟环境 =====
+# ============================================
+# 2. 虚拟环境
+# ============================================
 venv/
 env/
-.env
+ENV/
+env.bak/
+venv.bak/
+.conda/
 
-# ===== 模型检查点与结果 =====
-*.pt
-*.pth
-*.ckpt
-checkpoints/
-results/
-
-# ===== IDE 配置 =====
+# ============================================
+# 3. IDE / 编辑器配置
+# ============================================
 .vscode/
 .idea/
 *.swp
 *.swo
-
-# ===== 操作系统文件 =====
+*~
 .DS_Store
-Thumbs.db
 
-# ===== 文档构建产物（如果有） =====
+# ============================================
+# 4. 实验结果与日志（核心：不上传）
+# ============================================
+results/
+logs/
+outputs_main/
+flagged_results_for_review/
+flagged_results_for_review.tar.gz
+experiment_audit_minimal.tar.gz
+audit_summary.csv
+duplicates.txt
+flags.txt
+
+# 模型检查点与权重
+*.pt
+*.pth
+*.ckpt
+*.h5
+*.pkl
+*.pickle
+
+# ============================================
+# 5. 数据集（通常很大，不上传原始数据）
+# ============================================
+data/
+dataset/
+!data/.gitkeep
+!dataset/.gitkeep
+
+# 如果你需要保留数据集目录结构但不上传文件：
+# data/*/
+# !data/README.md
+
+# ============================================
+# 6. 敏感/环境配置
+# ============================================
+.env
+.env.local
+*.pem
+*.key
+config_private.yaml
+secrets.yaml
+
+# ============================================
+# 7. 文档构建产物
+# ============================================
+docs/build/
 docs/_build/
+site/
+
+# ============================================
+# 8. 临时文件
+# ============================================
+*.tmp
+*.temp
+*.bak
+*.log
+*.out
+*.err
