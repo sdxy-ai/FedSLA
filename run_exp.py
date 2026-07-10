@@ -246,6 +246,7 @@ def main():
     print(f"algorithm         : {args.fl_algorithm}")
     print(f"model             : {args.model}")
     print(f"dataset           : {args.dataset}")
+    print(f"split_file        : {args.split_file}")
     print(f"simulation        : {args.simulation_mode}")
     print(f"num_clients       : {args.num_clients}")
     print(f"num_rounds        : {args.num_rounds}")

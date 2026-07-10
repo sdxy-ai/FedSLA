@@ -22,20 +22,29 @@ echo "============================================================"
 
 for seed in ${SEEDS}; do
   SPLIT_FILE="${SPLIT_DIR}/bpn_seed${seed}.json"
+  EXP="fair_bpn_fedssp_official_strict_seed${seed}"
+  OUT_DIR="${RESULT_ROOT}/${EXP}_seed_${seed}"
 
   if [[ ! -f "${SPLIT_FILE}" ]]; then
     echo "Missing split file: ${SPLIT_FILE}"
     exit 1
   fi
 
+  if [[ -f "${OUT_DIR}/metrics.csv" && "${FORCE:-0}" != "1" ]]; then
+    echo "[SKIP] ${OUT_DIR}/metrics.csv exists. Set FORCE=1 to rerun."
+    echo "${EXP}_seed_${seed} SKIPPED" | tee -a "${LOG_DIR}/finished.txt"
+    continue
+  fi
+
   echo ""
   echo "------------------------------------------------------------"
   echo "Running FedSSP strict seed ${seed}"
   echo "Split: ${SPLIT_FILE}"
+  echo "Output: ${OUT_DIR}"
   echo "------------------------------------------------------------"
 
   python third_party/FedSSP_official/run_fedssp_bpn_strict.py \
-    --exp fair_bpn_fedssp_official_strict_seed${seed} \
+    --exp "${EXP}" \
     --seed "${seed}" \
     --split_file "${SPLIT_FILE}" \
     --datapath "${DATAPATH}" \
@@ -59,9 +68,9 @@ for seed in ${SEEDS}; do
 
   status="${PIPESTATUS[0]}"
   if [[ "${status}" -ne 0 ]]; then
-    echo "seed ${seed} FAILED status=${status}" | tee -a "${LOG_DIR}/failed.txt"
+    echo "${EXP}_seed_${seed} FAILED status=${status}" | tee -a "${LOG_DIR}/failed.txt"
   else
-    echo "seed ${seed} OK" | tee -a "${LOG_DIR}/finished.txt"
+    echo "${EXP}_seed_${seed} OK" | tee -a "${LOG_DIR}/finished.txt"
   fi
 done
 

@@ -11,7 +11,7 @@ import pickle
 from torch_geometric.loader import DataLoader
 import numpy as np
 from openfgl.data.processing import processing
-
+import json
 
 
 class GraphClsTask(BaseTask):
@@ -270,85 +270,255 @@ class GraphClsTask(BaseTask):
             split_dir = f"split_{self.args.train_val_test}" 
             return osp.join(self.data_dir, f"graph_cls", split_dir)
     
+    def _get_fixed_split_dataset_name(self):
+        """
+        Return dataset name used by the current client in fixed split file.
+
+        For BPN cross-domain:
+            client 0 -> BZR
+            client 1 -> PROTEINS
+            client 2 -> NCI1
+
+        For single-dataset topology/label skew:
+            all clients use args.dataset[0], but split_file should distinguish
+            clients by client_id.
+        """
+        if self.client_id is None:
+            return None
+
+        if isinstance(self.args.dataset, (list, tuple)):
+            if (
+                self.args.simulation_mode == "graph_fl_cross_domain"
+                and len(self.args.dataset) == self.args.num_clients
+            ):
+                return self.args.dataset[self.client_id]
+
+            if len(self.args.dataset) == 1:
+                return self.args.dataset[0]
+
+            if self.client_id < len(self.args.dataset):
+                return self.args.dataset[self.client_id]
+
+        return None
+
+    def _load_fixed_graph_split_indices(self):
+        """
+        Load train/val/test graph indices from args.split_file.
+
+        Expected JSON format:
+        {
+          "name": "BPN",
+          "seed": 0,
+          "clients": [
+            {
+              "client_id": 0,
+              "dataset": "BZR",
+              "num_graphs": 405,
+              "train_idx": [...],
+              "val_idx": [...],
+              "test_idx": [...]
+            }
+          ]
+        }
+        """
+        split_file = getattr(self.args, "split_file", None)
+        if split_file is None or str(split_file).lower() in ["none", ""]:
+            return None
+
+        if self.client_id is None:
+            return None
+
+        dataset_name = self._get_fixed_split_dataset_name()
+
+        with open(split_file, "r", encoding="utf-8") as f:
+            split_obj = json.load(f)
+
+        matched = None
+        for client_split in split_obj.get("clients", []):
+            cid_ok = int(client_split.get("client_id", -1)) == int(self.client_id)
+            ds_ok = True
+            if dataset_name is not None and "dataset" in client_split:
+                ds_ok = str(client_split["dataset"]) == str(dataset_name)
+
+            if cid_ok and ds_ok:
+                matched = client_split
+                break
+
+        if matched is None:
+            raise ValueError(
+                f"Cannot find fixed split for client_id={self.client_id}, "
+                f"dataset={dataset_name}, split_file={split_file}"
+            )
+
+        expected_n = int(matched.get("num_graphs", self.num_samples))
+        if expected_n != self.num_samples:
+            raise ValueError(
+                f"Fixed split num_graphs mismatch for client_id={self.client_id}, "
+                f"dataset={dataset_name}: split_file num_graphs={expected_n}, "
+                f"loaded num_samples={self.num_samples}"
+            )
+
+        train_idx = [int(x) for x in matched["train_idx"]]
+        val_idx = [int(x) for x in matched["val_idx"]]
+        test_idx = [int(x) for x in matched["test_idx"]]
+
+        all_idx = train_idx + val_idx + test_idx
+        if len(all_idx) != len(set(all_idx)):
+            raise ValueError(
+                f"Duplicate indices found in split_file={split_file}, "
+                f"client_id={self.client_id}, dataset={dataset_name}"
+            )
+
+        if min(all_idx) < 0 or max(all_idx) >= self.num_samples:
+            raise ValueError(
+                f"Split index out of range in split_file={split_file}, "
+                f"client_id={self.client_id}, dataset={dataset_name}, "
+                f"num_samples={self.num_samples}"
+            )
+
+        return train_idx, val_idx, test_idx
+
+    def _fixed_indices_to_masks(self, train_idx, val_idx, test_idx):
+        train_mask = idx_to_mask_tensor(train_idx, self.num_samples).bool()
+        val_mask = idx_to_mask_tensor(val_idx, self.num_samples).bool()
+        test_mask = idx_to_mask_tensor(test_idx, self.num_samples).bool()
+        return train_mask, val_mask, test_mask
+
 
     def load_train_val_test_split(self):
         """
-        Load the train/validation/test split from a file.
+        Load train/validation/test split.
+
+        Priority:
+        1. If args.split_file is provided, use fixed graph indices from JSON.
+           This is required for strict fair comparison with FedSSP.
+        2. Otherwise, use cached split files if they exist.
+        3. Otherwise, generate split by local_graph_train_val_test_split().
         """
-        if self.client_id is None and len(self.args.dataset) == 1: # server
+        if self.client_id is None and len(self.args.dataset) == 1:
+            # Server global split for single-dataset graph_fl.
+            # This branch keeps the original OpenFGL behavior.
             glb_train = []
             glb_val = []
             glb_test = []
-            
+
             for client_id in range(self.args.num_clients):
-                glb_train_path = osp.join(self.train_val_test_path, f"glb_train_{client_id}.pkl")
-                glb_val_path = osp.join(self.train_val_test_path, f"glb_val_{client_id}.pkl")
-                glb_test_path = osp.join(self.train_val_test_path, f"glb_test_{client_id}.pkl")
-                
-                with open(glb_train_path, 'rb') as file:
+                glb_train_path = osp.join(
+                    self.train_val_test_path, f"glb_train_{client_id}.pkl"
+                )
+                glb_val_path = osp.join(
+                    self.train_val_test_path, f"glb_val_{client_id}.pkl"
+                )
+                glb_test_path = osp.join(
+                    self.train_val_test_path, f"glb_test_{client_id}.pkl"
+                )
+
+                with open(glb_train_path, "rb") as file:
                     glb_train_data = pickle.load(file)
                     glb_train += glb_train_data
-                    
-                with open(glb_val_path, 'rb') as file:
+
+                with open(glb_val_path, "rb") as file:
                     glb_val_data = pickle.load(file)
                     glb_val += glb_val_data
-                    
-                with open(glb_test_path, 'rb') as file:
+
+                with open(glb_test_path, "rb") as file:
                     glb_test_data = pickle.load(file)
                     glb_test += glb_test_data
-                
+
             train_mask = idx_to_mask_tensor(glb_train, self.num_samples).bool()
             val_mask = idx_to_mask_tensor(glb_val, self.num_samples).bool()
             test_mask = idx_to_mask_tensor(glb_test, self.num_samples).bool()
-            
-        else: # client
+
+        else:
+            # Client split.
             train_path = osp.join(self.train_val_test_path, f"train_{self.client_id}.pt")
             val_path = osp.join(self.train_val_test_path, f"val_{self.client_id}.pt")
             test_path = osp.join(self.train_val_test_path, f"test_{self.client_id}.pt")
-            glb_train_path = osp.join(self.train_val_test_path, f"glb_train_{self.client_id}.pkl")
-            glb_val_path = osp.join(self.train_val_test_path, f"glb_val_{self.client_id}.pkl")
-            glb_test_path = osp.join(self.train_val_test_path, f"glb_test_{self.client_id}.pkl")
-            
-            if osp.exists(train_path) and osp.exists(val_path) and osp.exists(test_path)\
-                and osp.exists(glb_train_path) and osp.exists(glb_val_path) and osp.exists(glb_test_path): 
+
+            glb_train_path = osp.join(
+                self.train_val_test_path, f"glb_train_{self.client_id}.pkl"
+            )
+            glb_val_path = osp.join(
+                self.train_val_test_path, f"glb_val_{self.client_id}.pkl"
+            )
+            glb_test_path = osp.join(
+                self.train_val_test_path, f"glb_test_{self.client_id}.pkl"
+            )
+
+            fixed_split_indices = self._load_fixed_graph_split_indices()
+
+            if fixed_split_indices is not None:
+                train_idx, val_idx, test_idx = fixed_split_indices
+                train_mask, val_mask, test_mask = self._fixed_indices_to_masks(
+                    train_idx, val_idx, test_idx
+                )
+
+                print(
+                    f"[fixed split] client={self.client_id}, "
+                    f"dataset={self._get_fixed_split_dataset_name()}, "
+                    f"train/val/test={train_mask.sum().item()}/"
+                    f"{val_mask.sum().item()}/{test_mask.sum().item()}, "
+                    f"split_file={self.args.split_file}"
+                )
+
+            elif osp.exists(train_path) and osp.exists(val_path) and osp.exists(test_path) \
+                    and osp.exists(glb_train_path) and osp.exists(glb_val_path) and osp.exists(glb_test_path):
                 train_mask = torch.load(train_path, weights_only=False)
                 val_mask = torch.load(val_path, weights_only=False)
                 test_mask = torch.load(test_path, weights_only=False)
+
             else:
-                train_mask, val_mask, test_mask = self.local_graph_train_val_test_split(self.data, self.args.train_val_test)
-                
+                train_mask, val_mask, test_mask = self.local_graph_train_val_test_split(
+                    self.data, self.args.train_val_test
+                )
+
                 if not osp.exists(self.train_val_test_path):
                     os.makedirs(self.train_val_test_path)
-                    
+
                 torch.save(train_mask, train_path)
                 torch.save(val_mask, val_path)
                 torch.save(test_mask, test_path)
-                
+
                 if len(self.args.dataset) == 1:
                     # map to global
                     glb_train_id = []
                     glb_val_id = []
                     glb_test_id = []
+
                     for id_train in train_mask.nonzero():
                         glb_train_id.append(self.data.global_map[id_train.item()])
                     for id_val in val_mask.nonzero():
                         glb_val_id.append(self.data.global_map[id_val.item()])
                     for id_test in test_mask.nonzero():
                         glb_test_id.append(self.data.global_map[id_test.item()])
-                    with open(glb_train_path, 'wb') as file:
+
+                    with open(glb_train_path, "wb") as file:
                         pickle.dump(glb_train_id, file)
-                    with open(glb_val_path, 'wb') as file:
+                    with open(glb_val_path, "wb") as file:
                         pickle.dump(glb_val_id, file)
-                    with open(glb_test_path, 'wb') as file:
+                    with open(glb_test_path, "wb") as file:
                         pickle.dump(glb_test_id, file)
-            
+
         self.train_mask = train_mask.to(self.device)
         self.val_mask = val_mask.to(self.device)
         self.test_mask = test_mask.to(self.device)
-        self.train_dataloader = DataLoader([basedata for basedata in self.data[self.train_mask]], batch_size=self.args.batch_size, shuffle=False)
-        self.val_dataloader = DataLoader([basedata for basedata in self.data[self.val_mask]], batch_size=self.args.batch_size, shuffle=False)
-        self.test_dataloader = DataLoader([basedata for basedata in self.data[self.test_mask]], batch_size=self.args.batch_size, shuffle=False)
-        
+
+        self.train_dataloader = DataLoader(
+            [basedata for basedata in self.data[self.train_mask]],
+            batch_size=self.args.batch_size,
+            shuffle=False,
+        )
+        self.val_dataloader = DataLoader(
+            [basedata for basedata in self.data[self.val_mask]],
+            batch_size=self.args.batch_size,
+            shuffle=False,
+        )
+        self.test_dataloader = DataLoader(
+            [basedata for basedata in self.data[self.test_mask]],
+            batch_size=self.args.batch_size,
+            shuffle=False,
+        )
+
         self.splitted_data = {
             "data": self.data,
             "train_dataloader": self.train_dataloader,
@@ -356,11 +526,15 @@ class GraphClsTask(BaseTask):
             "test_dataloader": self.test_dataloader,
             "train_mask": self.train_mask,
             "val_mask": self.val_mask,
-            "test_mask": self.test_mask
+            "test_mask": self.test_mask,
         }
-        
-        
-        self.processed_data = processing(args=self.args, splitted_data=self.splitted_data, processed_dir=self.data_dir, client_id=self.client_id)
+
+        self.processed_data = processing(
+            args=self.args,
+            splitted_data=self.splitted_data,
+            processed_dir=self.data_dir,
+            client_id=self.client_id,
+        )
         
 
     def local_graph_train_val_test_split(self, local_graphs, split, shuffle=True):
