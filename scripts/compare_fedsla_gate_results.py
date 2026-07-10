@@ -211,6 +211,55 @@ def read_one_metrics(metrics_path):
         ],
     )
 
+
+    supa_active_col = find_col(
+        df,
+        [
+            "current_supa_active",
+            "supa_active",
+        ],
+    )
+
+    supa_self_weight_mean_col = find_col(
+        df,
+        [
+            "current_supa_self_weight_mean",
+            "supa_self_weight_mean",
+        ],
+    )
+
+    supa_self_weight_min_col = find_col(
+        df,
+        [
+            "current_supa_self_weight_min",
+            "supa_self_weight_min",
+        ],
+    )
+
+    supa_self_weight_max_col = find_col(
+        df,
+        [
+            "current_supa_self_weight_max",
+            "supa_self_weight_max",
+        ],
+    )
+
+    supa_entropy_mean_col = find_col(
+        df,
+        [
+            "current_supa_entropy_mean",
+            "supa_entropy_mean",
+        ],
+    )
+
+    supa_fingerprint_dim_col = find_col(
+        df,
+        [
+            "current_supa_fingerprint_dim",
+            "supa_fingerprint_dim",
+        ],
+    )
+
     # Best round fallback:
     # If best_round is not directly saved, infer it by the max best/current test accuracy column.
     if best_round_col is not None:
@@ -296,6 +345,12 @@ def make_run_table(df):
         "gate_min",
         "gate_max",
         "gate_score_mean",
+        "supa_active",
+        "supa_self_w_mean",
+        "supa_self_w_min",
+        "supa_self_w_max",
+        "supa_entropy",
+        "supa_fp_dim",
     ]
 
     existing_cols = [c for c in preferred_cols if c in table.columns]
@@ -329,6 +384,12 @@ def make_group_table(df):
         "gate_min",
         "gate_max",
         "gate_score_mean",
+        "supa_active",
+        "supa_self_w_mean",
+        "supa_self_w_min",
+        "supa_self_w_max",
+        "supa_entropy",
+        "supa_fp_dim",
     ]
 
     rows = []

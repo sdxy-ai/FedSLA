@@ -283,6 +283,7 @@ class FGLTrainer:
 
         self._add_communication_stats(evaluation_result)
         self._add_parameter_stats(evaluation_result)
+        self._maybe_add_supa_stats(evaluation_result)
         self._maybe_add_spectral_stats(evaluation_result)
 
         self._print_evaluation(evaluation_result)
@@ -481,6 +482,20 @@ class FGLTrainer:
                     np.mean(gate_scores)
                 )
 
+    def _maybe_add_supa_stats(self, evaluation_result: Dict[str, Any]):
+        """
+        Add SUPA server-side aggregation statistics to metrics.csv.
+        """
+        server_msg = self.message_pool.get("server", {})
+        summary = server_msg.get("supa_summary", {})
+
+        if not isinstance(summary, dict) or len(summary) == 0:
+            return
+
+        for key, value in summary.items():
+            if isinstance(value, (int, float, bool)):
+                evaluation_result[f"current_supa_{key}"] = float(value)
+
     def _maybe_add_spectral_stats(self, evaluation_result: Dict[str, Any]):
         """
         Optionally compute FedSLA spectral mismatch.
@@ -612,12 +627,20 @@ class FGLTrainer:
             f"adapter_params_avg: {evaluation_result.get('current_adapter_params_avg', 0):.0f}"
         )
 
+        if "current_supa_active" in evaluation_result:
+            print(
+                f"supa_active: {evaluation_result['current_supa_active']:.0f}\t"
+                f"supa_self_weight_mean: {evaluation_result.get('current_supa_self_weight_mean', 0.0):.4f}\t"
+                f"supa_entropy_mean: {evaluation_result.get('current_supa_entropy_mean', 0.0):.4f}\t"
+                f"supa_fp_dim: {evaluation_result.get('current_supa_fingerprint_dim', 0.0):.0f}"
+            )
+
         if "current_spectral_delta_mean" in evaluation_result:
             print(
                 f"spectral_delta_mean: {evaluation_result['current_spectral_delta_mean']:.6e}\t"
                 f"spectral_delta_max: {evaluation_result['current_spectral_delta_max']:.6e}"
             )
-            
+
         if "current_adapter_gate_mean" in evaluation_result:
             print(
                 f"adapter_gate_mean: {evaluation_result['current_adapter_gate_mean']:.4f}\t"

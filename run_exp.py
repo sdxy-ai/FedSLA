@@ -92,6 +92,27 @@ def parse_args():
         choices=["accuracy", "macro_f1"],
     )
 
+    # FedSLA-SUPA: Spectral Update-fingerprint Personalized Aggregation
+    parser.add_argument("--spectral_update_agg", type=int, default=0)
+    parser.add_argument("--supa_beta", type=float, default=0.5)
+    parser.add_argument("--supa_tau", type=float, default=0.5)
+    parser.add_argument("--supa_start_round", type=int, default=1)
+    parser.add_argument("--supa_layers", type=str, default="conv2")
+    parser.add_argument(
+        "--supa_normalize",
+        type=str,
+        default="l1",
+        choices=["l1", "l2", "none"],
+    )
+    parser.add_argument("--supa_include_sample_weight", type=int, default=1)
+
+    parser.add_argument("--supa_center_fingerprint", type=int, default=0)
+    parser.add_argument("--supa_mask_self", type=int, default=0)
+    parser.add_argument("--supa_adaptive_beta", type=int, default=0)
+    parser.add_argument("--supa_min_beta", type=float, default=0.0)
+    parser.add_argument("--supa_conf_threshold", type=float, default=0.0)
+    parser.add_argument("--split_file", type=str, default=None)
+
     # spectral analysis
     parser.add_argument("--save_spectral", type=int, default=0)
     parser.add_argument("--log_spectral_every", type=int, default=0)
@@ -107,6 +128,7 @@ def parse_args():
     parser.add_argument("--fedssp_share_mode", type=str, default="official")
     parser.add_argument("--fedssp_use_cache", type=int, default=1)
     parser.add_argument("--fedssp_momentum", type=float, default=0.5)
+    
 
     return parser.parse_args()
 
@@ -178,6 +200,21 @@ def main():
     args.adapter_scale_candidates = cli.adapter_scale_candidates
     args.adapter_warmup_rounds = cli.adapter_warmup_rounds
     args.adapter_gate_metric = cli.adapter_gate_metric
+    args.supa_conf_threshold = cli.supa_conf_threshold
+
+    # FedSLA-SUPA
+    args.spectral_update_agg = bool(cli.spectral_update_agg)
+    args.supa_beta = cli.supa_beta
+    args.supa_tau = cli.supa_tau
+    args.supa_start_round = cli.supa_start_round
+    args.supa_layers = cli.supa_layers
+    args.supa_normalize = cli.supa_normalize
+    args.supa_include_sample_weight = bool(cli.supa_include_sample_weight)
+    args.supa_center_fingerprint = bool(cli.supa_center_fingerprint)
+    args.supa_mask_self = bool(cli.supa_mask_self)
+    args.supa_adaptive_beta = bool(cli.supa_adaptive_beta)
+    args.supa_min_beta = cli.supa_min_beta
+    args.split_file = cli.split_file
 
     # FedSSP
     args.fedssp_heads = cli.fedssp_heads
@@ -231,6 +268,22 @@ def main():
     print(f"save_spectral     : {args.save_spectral}")
     print(f"spectral_reduce   : {args.spectral_reduce}")
     print(f"fedssp_momentum   : {args.fedssp_momentum}")
+    print(f"safe_adapter      : {args.safe_adapter}")
+    print(f"adapter_scale_candidates : {args.adapter_scale_candidates}")
+    print(f"adapter_warmup_rounds : {args.adapter_warmup_rounds}")
+    print(f"adapter_gate_metric : {args.adapter_gate_metric}")
+    print(f"spectral_update_agg : {args.spectral_update_agg}")
+    print(f"supa_beta : {args.supa_beta}")
+    print(f"supa_tau : {args.supa_tau}")
+    print(f"supa_start_round : {args.supa_start_round}")
+    print(f"supa_layers : {args.supa_layers}")
+    print(f"supa_normalize : {args.supa_normalize}")
+    print(f"supa_include_sample_weight : {args.supa_include_sample_weight}")
+    print(f"supa_center_fingerprint : {args.supa_center_fingerprint}")
+    print(f"supa_mask_self : {args.supa_mask_self}")
+    print(f"supa_adaptive_beta : {args.supa_adaptive_beta}")
+    print(f"supa_min_beta : {args.supa_min_beta}")
+    print(f"supa_conf_threshold : {args.supa_conf_threshold}")
     print("=" * 80)
 
 

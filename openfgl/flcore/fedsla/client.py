@@ -219,8 +219,8 @@ class FedSLAClient(BaseClient):
         server_msg = self.message_pool.get("server", {})
 
         if server_msg.get("round", 0) > 0:
-            global_state = server_msg.get("global_state", {})
-            if len(global_state) > 0:
+            global_state = self._get_server_global_state(server_msg)
+            if global_state and len(global_state) > 0:
                 self.task.model.load_global_state_dict(global_state)
 
     def _execute_fixed_adapter(self):
@@ -339,3 +339,27 @@ class FedSLAClient(BaseClient):
             ),
             "safe_adapter": bool(self.safe_adapter),
         }
+
+    def _get_server_global_state(self, server_msg):
+        """
+        Load client-specific global state if SUPA is enabled.
+        Fallback to ordinary global_state.
+        """
+        state_by_client = (
+            server_msg.get("global_state_by_client", None)
+            or server_msg.get("global_state_dict_by_client", None)
+            or {}
+        )
+
+        state = None
+
+        if isinstance(state_by_client, dict):
+            # message_pool may use int keys or string keys.
+            state = state_by_client.get(self.client_id, None)
+            if state is None:
+                state = state_by_client.get(str(self.client_id), None)
+
+        if state is None:
+            state = server_msg.get("global_state", {})
+
+        return state
