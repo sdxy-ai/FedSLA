@@ -1,0 +1,13 @@
+Policy,Comparison,Metric,Seeds,Mean delta,Std delta,Wins,Ties,Losses
+macro_client,SUPA - FedSLA-alpha0,best_test_accuracy,"0,1,2",0.02258935812767926,0.012297118690839,3,0,0
+macro_client,SUPA - FedSLA-alpha0,best_test_macro_f1,"0,1,2",0.017109739712686256,0.013029903468908114,3,0,0
+macro_client,SUPA - FedSLA-alpha0,best_worst_test_accuracy,"0,1,2",0.058035714285714225,0.027879455349992813,3,0,0
+macro_client,SUPA - FedSLA-alpha0,best_worst_test_macro_f1,"0,1,2",0.047613694610535884,0.020681544228125015,3,0,0
+macro_client,SUPA - Global-Cheb,best_test_accuracy,"0,1,2",-0.0017536110145598787,0.0030518798462229927,1,0,2
+macro_client,SUPA - Global-Cheb,best_test_macro_f1,"0,1,2",-0.0008919162047495247,0.007171951504261926,1,0,2
+macro_client,SUPA - Global-Cheb,best_worst_test_accuracy,"0,1,2",0.013392857142857132,0.008928571428571397,3,0,0
+macro_client,SUPA - Global-Cheb,best_worst_test_macro_f1,"0,1,2",0.02070306571144002,0.02444166689421597,3,0,0
+macro_client,SUPA - FedSSP-official-strict,best_test_accuracy,"0,1,2",0.015575629263450278,0.022949921275935748,2,0,1
+macro_client,SUPA - FedSSP-official-strict,best_test_macro_f1,"0,1,2",0.03792291543277556,0.02297588378110916,3,0,0
+macro_client,SUPA - FedSSP-official-strict,best_worst_test_accuracy,"0,1,2",0.0401785714285714,0.020457927209624322,3,0,0
+macro_client,SUPA - FedSSP-official-strict,best_worst_test_macro_f1,"0,1,2",0.08586804222716767,0.02480783822336688,3,0,0

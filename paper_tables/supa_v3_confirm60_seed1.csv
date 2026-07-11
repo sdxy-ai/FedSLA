@@ -1,0 +1,3 @@
+experiment,beta_max,self_weight,best_round,best_val_accuracy,best_worst_val_accuracy,best_std_val_accuracy,supa_beta_mean,supa_effective_cross,supa_fp_dim,selected_by_validation
+screen_bpn_supa_v3_b0p15_rho0p3_seed1_seed_1,0.15,0.3,44,0.6115945369676713,0.5693430656934306,0.1106854837058686,0.0805071666836738,0.0563550181686878,14.0,True
+screen_bpn_supa_v3_b0p35_rho0p3_seed1_seed_1,0.35,0.3,47,0.6080408766975931,0.5669099756690997,0.1012486170677863,0.107073925435543,0.0749517455697059,14.0,False
