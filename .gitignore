@@ -67,14 +67,26 @@ flags.txt
 # ============================================
 # 5. 数据集（通常很大，不上传原始数据）
 # ============================================
-data/
-dataset/
+data/**
 !data/.gitkeep
+!data/README.md
+
+dataset/**
 !dataset/.gitkeep
 
+# FedSSP 实验输出（截图中有 outputs_fedssp_official/，当前只忽略了 outputs_main/）
+outputs_*/
+!outputs_*/.gitkeep
+
+# 论文自动生成的表格目录（截图中有 paper_tables/）
+paper_tables/
+
+# 根目录 overnight 批量实验日志（截图中有 overnight_bpn_*.log 等）
+overnight_*.log
+
 # 如果你需要保留数据集目录结构但不上传文件：
-# data/*/
-# !data/README.md
+data/*/
+!data/README.md
 
 # ============================================
 # 6. 敏感/环境配置
@@ -102,3 +114,7 @@ site/
 *.log
 *.out
 *.err
+
+*.gz
+*.tar
+*.zip
