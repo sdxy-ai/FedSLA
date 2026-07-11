@@ -71,6 +71,24 @@ class FedSLAServer(BaseServer):
             getattr(args, "supa_conf_threshold", 0.0)
         )
 
+        self.supa_blend_scope = str(
+            getattr(
+                args,
+                "supa_blend_scope",
+                "all",
+            )
+        ).strip().lower()
+
+        if self.supa_blend_scope not in [
+            "all",
+            "spectral",
+        ]:
+            raise ValueError(
+                "supa_blend_scope must be "
+                "one of ['all', 'spectral'], "
+                f"got {self.supa_blend_scope}"
+            )
+
         if self.supa_beta < 0.0 or self.supa_beta > 1.0:
             raise ValueError(f"supa_beta must be in [0, 1], got {self.supa_beta}")
 
@@ -313,6 +331,16 @@ class FedSLAServer(BaseServer):
 
         return out
 
+    def _should_personalize_key(
+        self,
+        key: str,
+    ) -> bool:
+        """Return whether a shared tensor uses SUPA mixing."""
+        if self.supa_blend_scope == "all":
+            return True
+
+        return key == "conv2.Theta_g"
+
     def _blend_states(
         self,
         avg_state: Dict[str, torch.Tensor],
@@ -322,21 +350,27 @@ class FedSLAServer(BaseServer):
         out = {}
 
         for key, avg_value in avg_state.items():
-            if (
-                key in sim_state
+            can_blend = (
+                self._should_personalize_key(key)
+                and key in sim_state
                 and torch.is_tensor(avg_value)
                 and torch.is_tensor(sim_state[key])
                 and torch.is_floating_point(avg_value)
-            ):
+            )
+
+            if can_blend:
+                sim_value = sim_state[key].to(
+                    device=avg_value.device,
+                    dtype=avg_value.dtype,
+                )
                 out[key] = (
                     (1.0 - beta) * avg_value
-                    + beta * sim_state[key].to(
-                        device=avg_value.device,
-                        dtype=avg_value.dtype,
-                    )
+                    + beta * sim_value
                 ).detach().clone()
             else:
-                out[key] = avg_value.detach().clone()
+                out[key] = (
+                    avg_value.detach().clone()
+                )
 
         return out
 

@@ -229,6 +229,20 @@ def parse_args():
         type=float,
         default=0.0,
     )
+    parser.add_argument(
+        "--supa_blend_scope",
+        type=str,
+        default="all",
+        choices=[
+            "all",
+            "spectral",
+        ],
+        help=(
+            "all preserves strict-v2; "
+            "spectral personalizes only "
+            "conv2.Theta_g."
+        ),
+    )
 
     # Spectral analysis
     parser.add_argument("--save_spectral", type=int, default=0)
@@ -393,6 +407,9 @@ def main():
     args.supa_conf_threshold = (
         cli.supa_conf_threshold
     )
+    args.supa_blend_scope = (
+        cli.supa_blend_scope
+    )
 
     # FedSSP
     args.fedssp_heads = cli.fedssp_heads
@@ -467,6 +484,7 @@ def main():
         "supa_conf_threshold": (
             args.supa_conf_threshold
         ),
+        "supa_blend_scope": args.supa_blend_scope,
     }
     for name, value in fields.items():
         print(f"{name} : {value}")
