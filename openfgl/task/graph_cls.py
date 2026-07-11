@@ -443,8 +443,47 @@ class GraphClsTask(BaseTask):
     # ------------------------------------------------------------------
     # DataLoader and batch caching
     # ------------------------------------------------------------------
-    def _make_loader(self, indices: Sequence[int]):
+    def _loader_seed(self, split_offset: int) -> int:
+        """
+        Build a deterministic private seed for one DataLoader.
+
+        PyTorch DataLoader creates a base seed whenever an iterator is created,
+        even when shuffle=False and num_workers=0. If no private generator is
+        supplied, that seed is drawn from PyTorch's global CPU RNG.
+
+        Cache-on materializes each loader before model construction, whereas
+        cache-off does not. Using a private generator prevents those iterator
+        creations from changing model initialization or any other global RNG
+        sequence.
+        """
+        base_seed = int(getattr(self.args, "seed", 0))
+        client_component = (
+            0 if self.client_id is None else int(self.client_id) + 1
+        )
+        modulus = (1 << 63) - 1
+        return int(
+            (
+                base_seed * 1_000_003
+                + client_component * 10_007
+                + int(split_offset) * 101
+            )
+            % modulus
+        )
+
+    def _make_loader(
+        self,
+        indices: Sequence[int],
+        split_offset: int,
+    ):
         graph_list = [self.data[int(index)] for index in indices]
+
+        # A dedicated generator is essential for cache equivalence. DataLoader
+        # iterator creation must not consume the global RNG used by model
+        # initialization and training.
+        loader_generator = torch.Generator()
+        loader_generator.manual_seed(
+            self._loader_seed(split_offset)
+        )
 
         # num_workers=0 avoids worker startup/serialization overhead for the
         # small graph datasets used here. Collation is cached below.
@@ -454,28 +493,40 @@ class GraphClsTask(BaseTask):
             shuffle=False,
             num_workers=0,
             pin_memory=False,
+            generator=loader_generator,
         )
 
     def _cache_loader_on_device(self, loader: Iterable):
         """
         Materialize all PyG batches once and keep them on the target device.
 
-        Cached training batches must be ordinary tensors rather than inference
-        tensors. GNN layers may save input tensors for backward even when those
-        input tensors do not require gradients.
-
-        inference_mode(False) also guarantees correctness if this method is
-        invoked from an outer inference-mode context.
+        The cache must contain ordinary tensors so that GNN layers can save
+        inputs for backward. Global RNG states are restored after caching as a
+        second safeguard: enabling the performance cache must not alter model
+        initialization, dropout, client sampling, or any stochastic processing.
         """
-        cached = []
+        cpu_rng_state = torch.get_rng_state()
+        cuda_rng_states = None
+        if (
+            self.device.type == "cuda"
+            and torch.cuda.is_available()
+        ):
+            cuda_rng_states = torch.cuda.get_rng_state_all()
 
-        with torch.inference_mode(False):
-            for batch in loader:
-                batch = batch.to(
-                    self.device,
-                    non_blocking=True,
-                )
-                cached.append(batch)
+        cached = []
+        try:
+            with torch.inference_mode(False):
+                for batch in loader:
+                    cached.append(
+                        batch.to(
+                            self.device,
+                            non_blocking=True,
+                        )
+                    )
+        finally:
+            torch.set_rng_state(cpu_rng_state)
+            if cuda_rng_states is not None:
+                torch.cuda.set_rng_state_all(cuda_rng_states)
 
         return tuple(cached)
 
@@ -682,9 +733,18 @@ class GraphClsTask(BaseTask):
         val_idx = mask_tensor_to_idx(self.val_mask)
         test_idx = mask_tensor_to_idx(self.test_mask)
 
-        self.train_dataloader = self._make_loader(train_idx)
-        self.val_dataloader = self._make_loader(val_idx)
-        self.test_dataloader = self._make_loader(test_idx)
+        self.train_dataloader = self._make_loader(
+            train_idx,
+            split_offset=1,
+        )
+        self.val_dataloader = self._make_loader(
+            val_idx,
+            split_offset=2,
+        )
+        self.test_dataloader = self._make_loader(
+            test_idx,
+            split_offset=3,
+        )
 
         self.splitted_data = {
             "data": self.data,

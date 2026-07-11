@@ -6,6 +6,7 @@ USE_CUDA="${USE_CUDA:-1}"
 SEEDS="${SEEDS:-0 1 2}"
 METHODS="${METHODS:-fedavg fedprox global_cheb alpha0 supa}"
 ROUNDS="${ROUNDS:-100}"
+CACHE_GRAPH_BATCHES="${CACHE_GRAPH_BATCHES:-0}"
 SPLIT_DIR="${SPLIT_DIR:-./results/canonical_splits}"
 RESULT_ROOT="${RESULT_ROOT:-./results}"
 LOG_ROOT="${LOG_ROOT:-./logs}"
@@ -27,6 +28,8 @@ fi
   echo "seeds=${SEEDS}"
   echo "methods=${METHODS}"
   echo "rounds=${ROUNDS}"
+  echo "graph_data_on_cpu=1"
+  echo "cache_graph_batches=${CACHE_GRAPH_BATCHES}"
   echo "git_branch=$(git branch --show-current 2>/dev/null || true)"
   echo "git_commit=$(git rev-parse HEAD 2>/dev/null || true)"
   python --version
@@ -109,7 +112,7 @@ run_one() {
       --global_epochs 5 \
       --agg_weight sample \
       --graph_data_on_cpu 1 \
-      --cache_graph_batches 1 \
+      --cache_graph_batches "${CACHE_GRAPH_BATCHES}" \
       "$@" 2>&1 | tee "${log_file}"
   status="${PIPESTATUS[0]}"
   set -e
