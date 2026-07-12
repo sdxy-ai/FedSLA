@@ -1,0 +1,4 @@
+config,seed,selected_round,saved_round,route_file,num_clients,num_bands,route_pair_l1_mean,top1_cross_band_consistency,top1_cross_band_difference_rate,top1_unique_neighbors_mean,self_weight_mean,top1_weight_mean,top1_top2_gap_mean
+bsr_full,0,84,84,results/topo5_bsrv1_proteins_bsr_full_100r_seed_0/bsr_routes/round_0084.npz,5,3,0.00798128048578898,0.39999999999999997,0.6000000000000001,2.0,0.4132049083709717,0.1555255462725957,0.0063925007979075115
+bsr_full,1,75,75,results/topo5_bsrv1_proteins_bsr_full_100r_seed_1/bsr_routes/round_0075.npz,5,3,0.011250742077827452,0.2,0.8,2.4,0.41469921271006266,0.15626003742218017,0.006336537996927897
+bsr_full,2,69,69,results/topo5_bsrv1_proteins_bsr_full_100r_seed_2/bsr_routes/round_0069.npz,5,3,0.012985621889432272,0.26666666666666666,0.7333333333333334,2.4,0.4225149234135946,0.1554762214422226,0.006678386529286703

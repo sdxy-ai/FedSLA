@@ -1,0 +1,3 @@
+Config,Runs,Seeds,Best Val Acc,Best Test Acc,Best Macro-F1,Worst-client Acc,Worst-client Macro-F1,Client Acc Std
+B6a FedSLA-BSR + prev_avg,3,"0,1,2",0.7351 ± 0.0502,0.7167 ± 0.0405,0.7009 ± 0.0484,0.6429 ± 0.0674,0.6313 ± 0.0672,0.0883 ± 0.0410
+B6 FedSLA-BSR full,3,"0,1,2",0.7390 ± 0.0200,0.7362 ± 0.0071,0.7236 ± 0.0051,0.6741 ± 0.0089,0.6677 ± 0.0111,0.0738 ± 0.0321

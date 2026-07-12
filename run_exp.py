@@ -244,6 +244,72 @@ def parse_args():
         ),
     )
 
+
+
+    parser.add_argument(
+        "--supa_route_mode",
+        type=str,
+        default="single",
+        choices=["single", "bsr"],
+    )
+
+    parser.add_argument(
+        "--supa_anchor_mode",
+        type=str,
+        default="prev_avg",
+        choices=["prev_avg", "sent"],
+    )
+
+    parser.add_argument(
+        "--bsr_grid_size",
+        type=int,
+        default=21,
+    )
+
+    parser.add_argument(
+        "--bsr_band_edges",
+        type=str,
+        default="0,0.6666667,1.3333333,2",
+    )
+
+    parser.add_argument(
+        "--bsr_similarity",
+        type=str,
+        default="hybrid",
+        choices=["energy", "direction", "hybrid"],
+    )
+
+    parser.add_argument(
+        "--bsr_direction_weight",
+        type=float,
+        default=0.5,
+    )
+
+    parser.add_argument(
+        "--bsr_energy_tau",
+        type=float,
+        default=0.25,
+    )
+
+    parser.add_argument(
+        "--bsr_recon_ridge",
+        type=float,
+        default=0.001,
+    )
+
+    parser.add_argument(
+        "--bsr_band_gate",
+        type=int,
+        default=1,
+    )
+
+    parser.add_argument(
+        "--bsr_classifier_route",
+        type=str,
+        default="energy_weighted",
+        choices=["global", "mean", "energy_weighted"],
+    )    
+
     # Spectral analysis
     parser.add_argument("--save_spectral", type=int, default=0)
     parser.add_argument(
@@ -411,6 +477,23 @@ def main():
         cli.supa_blend_scope
     )
 
+    args.supa_route_mode = cli.supa_route_mode
+    args.supa_anchor_mode = cli.supa_anchor_mode
+    args.bsr_grid_size = cli.bsr_grid_size
+    args.bsr_band_edges = cli.bsr_band_edges
+    args.bsr_similarity = cli.bsr_similarity
+    args.bsr_direction_weight = (
+        cli.bsr_direction_weight
+    )
+    args.bsr_energy_tau = cli.bsr_energy_tau
+    args.bsr_recon_ridge = cli.bsr_recon_ridge
+    args.bsr_band_gate = bool(
+        cli.bsr_band_gate
+    )
+    args.bsr_classifier_route = (
+        cli.bsr_classifier_route
+    )
+
     # FedSSP
     args.fedssp_heads = cli.fedssp_heads
     args.pref_alpha = cli.pref_alpha
@@ -485,6 +568,21 @@ def main():
             args.supa_conf_threshold
         ),
         "supa_blend_scope": args.supa_blend_scope,
+
+        "supa_route_mode": args.supa_route_mode,
+        "supa_anchor_mode": args.supa_anchor_mode,
+        "bsr_grid_size": args.bsr_grid_size,
+        "bsr_band_edges": args.bsr_band_edges,
+        "bsr_similarity": args.bsr_similarity,
+        "bsr_direction_weight": (
+            args.bsr_direction_weight
+        ),
+        "bsr_energy_tau": args.bsr_energy_tau,
+        "bsr_recon_ridge": args.bsr_recon_ridge,
+        "bsr_band_gate": args.bsr_band_gate,
+        "bsr_classifier_route": (
+            args.bsr_classifier_route
+        ),
     }
     for name, value in fields.items():
         print(f"{name} : {value}")

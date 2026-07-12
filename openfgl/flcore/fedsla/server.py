@@ -6,6 +6,18 @@ import torch.nn.functional as F
 
 from openfgl.flcore.base import BaseServer
 
+from openfgl.flcore.fedsla.bsr_utils import (
+    build_band_masks,
+    build_chebyshev_response_matrix,
+    combine_classifier_routes,
+    compute_band_betas,
+    compute_band_routes,
+    parse_band_edges,
+    project_chebyshev_response,
+    reconstruct_chebyshev_coefficients,
+    route_diversity_l1,
+)
+
 
 class FedSLAServer(BaseServer):
     """
@@ -79,6 +91,102 @@ class FedSLAServer(BaseServer):
             )
         ).strip().lower()
 
+        self.supa_route_mode = str(
+            getattr(args, "supa_route_mode", "single")
+        ).strip().lower()
+        self.supa_anchor_mode = str(
+            getattr(args, "supa_anchor_mode", "prev_avg")
+        ).strip().lower()
+        self.bsr_grid_size = int(
+            getattr(args, "bsr_grid_size", 21)
+        )
+        self.bsr_band_edges = parse_band_edges(
+            getattr(
+                args,
+                "bsr_band_edges",
+                "0,0.6666667,1.3333333,2",
+            )
+        )
+        self.bsr_similarity = str(
+            getattr(args, "bsr_similarity", "hybrid")
+        ).strip().lower()
+        self.bsr_direction_weight = float(
+            getattr(args, "bsr_direction_weight", 0.5)
+        )
+        self.bsr_energy_tau = float(
+            getattr(args, "bsr_energy_tau", 0.25)
+        )
+        self.bsr_recon_ridge = float(
+            getattr(args, "bsr_recon_ridge", 0.001)
+        )
+        self.bsr_band_gate = bool(
+            getattr(args, "bsr_band_gate", True)
+        )
+        self.bsr_classifier_route = str(
+            getattr(
+                args,
+                "bsr_classifier_route",
+                "energy_weighted",
+            )
+        ).strip().lower()
+
+        if self.supa_route_mode not in ["single", "bsr"]:
+            raise ValueError(
+                "supa_route_mode must be one of "
+                "['single', 'bsr']"
+            )
+
+        if self.supa_anchor_mode not in [
+            "prev_avg",
+            "sent",
+        ]:
+            raise ValueError(
+                "supa_anchor_mode must be one of "
+                "['prev_avg', 'sent']"
+            )
+
+        if self.bsr_grid_size < 3:
+            raise ValueError(
+                "bsr_grid_size must be >= 3"
+            )
+
+        if self.bsr_similarity not in [
+            "energy",
+            "direction",
+            "hybrid",
+        ]:
+            raise ValueError(
+                "Unsupported bsr_similarity"
+            )
+
+        if not (
+            0.0
+            <= self.bsr_direction_weight
+            <= 1.0
+        ):
+            raise ValueError(
+                "bsr_direction_weight must be in [0,1]"
+            )
+
+        if self.bsr_energy_tau <= 0.0:
+            raise ValueError(
+                "bsr_energy_tau must be > 0"
+            )
+
+        if self.bsr_recon_ridge < 0.0:
+            raise ValueError(
+                "bsr_recon_ridge must be >= 0"
+            )
+
+        if self.bsr_classifier_route not in [
+            "global",
+            "mean",
+            "energy_weighted",
+        ]:
+            raise ValueError(
+                "Unsupported bsr_classifier_route"
+            )
+
         if self.supa_blend_scope not in [
             "all",
             "spectral",
@@ -116,6 +224,994 @@ class FedSLAServer(BaseServer):
     # Main aggregation
     # ------------------------------------------------------------------
     def execute(self):
+        if self.supa_route_mode == "bsr":
+            return self._execute_bsr()
+
+        return self._execute_single()
+
+    def _is_bsr_classifier_key(
+        self,
+        key: str,
+    ) -> bool:
+        return (
+            key == "conv2.bias"
+            or key.startswith("fc.")
+        )
+
+    def _execute_bsr(self):
+        sampled_clients = self.message_pool[
+            "sampled_clients"
+        ]
+
+        sent_snapshot = {
+            client_id: self._clone_state(state)
+            for client_id, state in (
+                self.global_state_by_client.items()
+            )
+        }
+
+        active_client_ids = []
+        global_states = []
+        num_samples = []
+
+        for client_id in sampled_clients:
+            key = f"client_{client_id}"
+
+            if key not in self.message_pool:
+                continue
+
+            state = self.message_pool[key].get(
+                "global_state",
+                {},
+            )
+            num_client_samples = (
+                self.message_pool[key].get(
+                    "num_samples",
+                    0,
+                )
+            )
+
+            if state and num_client_samples > 0:
+                active_client_ids.append(
+                    client_id
+                )
+                global_states.append(state)
+                num_samples.append(
+                    num_client_samples
+                )
+
+        if len(global_states) == 0:
+            return
+
+        compatible_keys = (
+            self._get_compatible_keys(
+                global_states
+            )
+        )
+
+        if len(compatible_keys) == 0:
+            raise RuntimeError(
+                "No compatible keys found among "
+                "client global states."
+            )
+
+        base_weights = (
+            self._base_agg_weights(
+                num_samples
+            )
+        )
+        avg_state = (
+            self._weighted_sum_states(
+                states=global_states,
+                keys=compatible_keys,
+                weights=base_weights,
+            )
+        )
+
+        self.supa_summary = {
+            "active": 0,
+            "route_mode_bsr": 1.0,
+            "beta": float(self.supa_beta),
+            "tau": float(self.supa_tau),
+            "num_clients": int(
+                len(active_client_ids)
+            ),
+            "anchor_exact_rate": 0.0,
+            "bsr_num_bands": float(
+                len(self.bsr_band_edges) - 1
+            ),
+            "bsr_route_diversity_l1": 0.0,
+            "bsr_reconstruction_error": 0.0,
+        }
+
+        use_bsr = (
+            self.spectral_update_agg
+            and self.prev_avg_state is not None
+            and self.round
+            >= self.supa_start_round
+            and len(global_states) > 1
+        )
+
+        global_state_by_client = {
+            client_id: self._clone_state(
+                avg_state
+            )
+            for client_id in active_client_ids
+        }
+
+        if use_bsr:
+            spectral_keys = [
+                key
+                for key in compatible_keys
+                if self._is_supa_theta_key(key)
+                and key in self.prev_avg_state
+            ]
+
+            if len(spectral_keys) != 1:
+                raise RuntimeError(
+                    "BSR-v1 expects exactly one "
+                    "shared spectral tensor. "
+                    f"Found: {spectral_keys}. "
+                    "Use --supa_layers conv2."
+                )
+
+            theta_key = spectral_keys[0]
+            average_theta = (
+                avg_state[theta_key]
+                .detach()
+                .float()
+                .cpu()
+            )
+
+            local_thetas = torch.stack(
+                [
+                    state[theta_key]
+                    .detach()
+                    .float()
+                    .cpu()
+                    for state in global_states
+                ],
+                dim=0,
+            )
+
+            anchor_thetas = []
+            exact_count = 0
+
+            for client_id in active_client_ids:
+                anchor = None
+
+                if (
+                    self.supa_anchor_mode == "sent"
+                    and client_id in sent_snapshot
+                    and theta_key
+                    in sent_snapshot[client_id]
+                    and tuple(
+                        sent_snapshot[
+                            client_id
+                        ][theta_key].shape
+                    )
+                    == tuple(average_theta.shape)
+                ):
+                    anchor = (
+                        sent_snapshot[
+                            client_id
+                        ][theta_key]
+                        .detach()
+                        .float()
+                        .cpu()
+                    )
+                    exact_count += 1
+
+                if anchor is None:
+                    anchor = (
+                        self.prev_avg_state[
+                            theta_key
+                        ]
+                        .detach()
+                        .float()
+                        .cpu()
+                    )
+
+                anchor_thetas.append(anchor)
+
+            anchor_thetas = torch.stack(
+                anchor_thetas,
+                dim=0,
+            )
+            delta_thetas = (
+                local_thetas
+                - anchor_thetas
+            )
+
+            if float(
+                torch.sum(
+                    torch.abs(delta_thetas)
+                ).item()
+            ) > 1e-12:
+                (
+                    lambdas,
+                    cheb_matrix,
+                ) = (
+                    build_chebyshev_response_matrix(
+                        self.bsr_grid_size,
+                        local_thetas.size(1),
+                        device=local_thetas.device,
+                        dtype=local_thetas.dtype,
+                    )
+                )
+
+                band_masks = build_band_masks(
+                    lambdas,
+                    self.bsr_band_edges,
+                )
+                local_responses = (
+                    project_chebyshev_response(
+                        local_thetas,
+                        cheb_matrix,
+                    )
+                )
+                delta_responses = (
+                    project_chebyshev_response(
+                        delta_thetas,
+                        cheb_matrix,
+                    )
+                )
+                average_response = (
+                    project_chebyshev_response(
+                        average_theta,
+                        cheb_matrix,
+                    )
+                )
+
+                (
+                    routes,
+                    normalized_energy,
+                    direction_similarity,
+                ) = compute_band_routes(
+                    delta_responses,
+                    band_masks,
+                    base_weights,
+                    tau=self.supa_tau,
+                    similarity_mode=(
+                        self.bsr_similarity
+                    ),
+                    direction_weight=(
+                        self.bsr_direction_weight
+                    ),
+                    energy_tau=(
+                        self.bsr_energy_tau
+                    ),
+                    include_sample_weight=(
+                        self.supa_include_sample_weight
+                    ),
+                    mask_self=(
+                        self.supa_mask_self
+                    ),
+                )
+
+                mean_route = routes.mean(
+                    dim=0
+                )
+                fallback_beta = (
+                    self._compute_adaptive_beta(
+                        mean_route
+                    )
+                )
+                (
+                    band_betas,
+                    band_entropy,
+                ) = compute_band_betas(
+                    routes,
+                    beta_max=self.supa_beta,
+                    beta_min=self.supa_min_beta,
+                    band_gate=(
+                        self.bsr_band_gate
+                    ),
+                    conf_threshold=(
+                        self.supa_conf_threshold
+                    ),
+                    fallback_client_beta=(
+                        fallback_beta
+                    ),
+                )
+
+                (
+                    classifier_routes,
+                    classifier_betas,
+                ) = combine_classifier_routes(
+                    routes,
+                    band_betas,
+                    normalized_energy,
+                    self.bsr_classifier_route,
+                )
+
+                self._save_bsr_route_snapshot(
+                    active_client_ids=active_client_ids,
+                    routes=routes,
+                    band_betas=band_betas,
+                    band_entropy=band_entropy,
+                    normalized_energy=normalized_energy,
+                    direction_similarity=direction_similarity,
+                    classifier_routes=classifier_routes,
+                    classifier_betas=classifier_betas,
+                    base_weights=base_weights,
+                    exact_count=exact_count,
+                )
+
+                # Optional BSR route snapshot export.
+                # This block only writes diagnostics and does not
+                # modify routes, aggregation, or model parameters.
+                import os
+
+                save_routes = os.environ.get(
+                    "BSR_SAVE_ROUTES",
+                    "0",
+                ).strip().lower() in {
+                    "1",
+                    "true",
+                    "yes",
+                    "on",
+                }
+
+                route_dir_text = os.environ.get(
+                    "BSR_ROUTE_DIR",
+                    "",
+                ).strip()
+
+                if save_routes and route_dir_text:
+                    from pathlib import Path
+                    import numpy as np
+
+                    round_id = int(
+                        getattr(self, "round", -1)
+                    )
+
+                    try:
+                        save_every = max(
+                            1,
+                            int(
+                                os.environ.get(
+                                    "BSR_SAVE_ROUTE_EVERY",
+                                    "1",
+                                )
+                            ),
+                        )
+                    except ValueError:
+                        save_every = 1
+
+                    selected_text = os.environ.get(
+                        "BSR_SAVE_ROUTE_ROUNDS",
+                        "",
+                    ).strip()
+
+                    if selected_text:
+                        selected_rounds = {
+                            int(item)
+                            for item in selected_text.replace(
+                                ",",
+                                " ",
+                            ).split()
+                            if item
+                        }
+                        should_save = (
+                            round_id in selected_rounds
+                        )
+                    else:
+                        should_save = (
+                            round_id % save_every == 0
+                        )
+
+                    if should_save:
+                        route_dir = Path(
+                            route_dir_text
+                        )
+                        route_dir.mkdir(
+                            parents=True,
+                            exist_ok=True,
+                        )
+
+                        destination = (
+                            route_dir
+                            / f"round_{round_id:04d}.npz"
+                        )
+                        temporary = (
+                            route_dir
+                            / (
+                                f"round_{round_id:04d}"
+                                ".npz.tmp"
+                            )
+                        )
+
+                        def as_numpy(value):
+                            if hasattr(
+                                value,
+                                "detach",
+                            ):
+                                value = (
+                                    value.detach()
+                                    .float()
+                                    .cpu()
+                                    .numpy()
+                                )
+                            return np.asarray(value)
+
+                        exact_rate = (
+                            float(exact_count)
+                            / float(
+                                max(
+                                    len(
+                                        active_client_ids
+                                    ),
+                                    1,
+                                )
+                            )
+                        )
+
+                        payload = {
+                            "round": np.asarray(
+                                round_id,
+                                dtype=np.int64,
+                            ),
+                            "client_ids": np.asarray(
+                                active_client_ids,
+                                dtype=np.int64,
+                            ),
+                            "routes": as_numpy(
+                                routes
+                            ),
+                            "band_betas": as_numpy(
+                                band_betas
+                            ),
+                            "band_entropy": as_numpy(
+                                band_entropy
+                            ),
+                            "normalized_energy": (
+                                as_numpy(
+                                    normalized_energy
+                                )
+                            ),
+                            "direction_similarity": (
+                                as_numpy(
+                                    direction_similarity
+                                )
+                            ),
+                            "classifier_routes": (
+                                as_numpy(
+                                    classifier_routes
+                                )
+                            ),
+                            "classifier_betas": (
+                                as_numpy(
+                                    classifier_betas
+                                )
+                            ),
+                            "base_weights": as_numpy(
+                                base_weights
+                            ),
+                            "band_edges": np.asarray(
+                                self.bsr_band_edges,
+                                dtype=np.float64,
+                            ),
+                            "anchor_exact_rate": (
+                                np.asarray(
+                                    exact_rate,
+                                    dtype=np.float64,
+                                )
+                            ),
+                            "anchor_mode": np.asarray(
+                                str(
+                                    self.supa_anchor_mode
+                                )
+                            ),
+                            "similarity": np.asarray(
+                                str(
+                                    self.bsr_similarity
+                                )
+                            ),
+                            "classifier_route_mode": (
+                                np.asarray(
+                                    str(
+                                        self.bsr_classifier_route
+                                    )
+                                )
+                            ),
+                            "band_gate": np.asarray(
+                                int(
+                                    bool(
+                                        self.bsr_band_gate
+                                    )
+                                ),
+                                dtype=np.int64,
+                            ),
+                        }
+
+                        with temporary.open(
+                            "wb"
+                        ) as handle:
+                            np.savez_compressed(
+                                handle,
+                                **payload,
+                            )
+
+                        os.replace(
+                            temporary,
+                            destination,
+                        )
+
+                reconstruction_errors = []
+
+                for row_index, client_id in enumerate(
+                    active_client_ids
+                ):
+                    target_response = (
+                        average_response.clone()
+                    )
+
+                    for (
+                        band_index,
+                        band_mask,
+                    ) in enumerate(band_masks):
+                        routed_response = (
+                            torch.einsum(
+                                "m,mgio->gio",
+                                routes[
+                                    band_index,
+                                    row_index,
+                                ],
+                                local_responses,
+                            )
+                        )
+                        beta = band_betas[
+                            band_index,
+                            row_index,
+                        ]
+
+                        target_response[
+                            band_mask
+                        ] = (
+                            average_response[
+                                band_mask
+                            ]
+                            + beta
+                            * (
+                                routed_response[
+                                    band_mask
+                                ]
+                                - average_response[
+                                    band_mask
+                                ]
+                            )
+                        )
+
+                    (
+                        personalized_theta,
+                        reconstruction_error,
+                    ) = (
+                        reconstruct_chebyshev_coefficients(
+                            cheb_matrix,
+                            target_response,
+                            average_theta,
+                            self.bsr_recon_ridge,
+                        )
+                    )
+                    reconstruction_errors.append(
+                        reconstruction_error
+                    )
+
+                    personalized_state = (
+                        self._clone_state(
+                            avg_state
+                        )
+                    )
+                    personalized_state[
+                        theta_key
+                    ] = personalized_theta.to(
+                        device=avg_state[
+                            theta_key
+                        ].device,
+                        dtype=avg_state[
+                            theta_key
+                        ].dtype,
+                    )
+
+                    if (
+                        classifier_routes
+                        is not None
+                        and classifier_betas
+                        is not None
+                    ):
+                        route_weights = (
+                            classifier_routes[
+                                row_index
+                            ]
+                            .detach()
+                            .cpu()
+                            .tolist()
+                        )
+                        classifier_beta = float(
+                            classifier_betas[
+                                row_index
+                            ].item()
+                        )
+
+                        for key in compatible_keys:
+                            if not (
+                                self._is_bsr_classifier_key(
+                                    key
+                                )
+                            ):
+                                continue
+
+                            average_value = avg_state[key]
+
+                            if not (
+                                torch.is_tensor(
+                                    average_value
+                                )
+                                and torch.is_floating_point(
+                                    average_value
+                                )
+                            ):
+                                continue
+
+                            routed_value = (
+                                torch.zeros_like(
+                                    average_value
+                                )
+                            )
+
+                            for (
+                                state,
+                                weight,
+                            ) in zip(
+                                global_states,
+                                route_weights,
+                            ):
+                                routed_value += (
+                                    state[key].to(
+                                        device=(
+                                            routed_value.device
+                                        ),
+                                        dtype=(
+                                            routed_value.dtype
+                                        ),
+                                    )
+                                    * float(weight)
+                                )
+
+                            personalized_state[
+                                key
+                            ] = (
+                                average_value
+                                + classifier_beta
+                                * (
+                                    routed_value
+                                    - average_value
+                                )
+                            ).detach().clone()
+
+                    global_state_by_client[
+                        client_id
+                    ] = personalized_state
+
+                diagonal = torch.diagonal(
+                    routes,
+                    dim1=1,
+                    dim2=2,
+                )
+
+                band_names = [
+                    "low",
+                    "mid",
+                    "high",
+                ]
+
+                summary = {
+                    "active": 1,
+                    "route_mode_bsr": 1.0,
+                    "beta": float(
+                        self.supa_beta
+                    ),
+                    "tau": float(
+                        self.supa_tau
+                    ),
+                    "num_clients": int(
+                        len(active_client_ids)
+                    ),
+                    "fingerprint_dim": int(
+                        self.bsr_grid_size
+                    ),
+                    "anchor_exact_rate": float(
+                        exact_count
+                        / max(
+                            1,
+                            len(active_client_ids),
+                        )
+                    ),
+                    "bsr_num_bands": float(
+                        len(band_masks)
+                    ),
+                    "bsr_route_diversity_l1": (
+                        route_diversity_l1(
+                            routes
+                        )
+                    ),
+                    "bsr_reconstruction_error": float(
+                        sum(reconstruction_errors)
+                        / max(
+                            1,
+                            len(
+                                reconstruction_errors
+                            ),
+                        )
+                    ),
+                    "active_client_ratio": float(
+                        (
+                            band_betas.mean(
+                                dim=0
+                            )
+                            > 0
+                        )
+                        .float()
+                        .mean()
+                        .item()
+                    ),
+                    "bsr_direction_similarity_mean": float(
+                        direction_similarity.mean().item()
+                    ),
+                }
+
+                for band_index in range(
+                    len(band_masks)
+                ):
+                    band_name = (
+                        band_names[band_index]
+                        if band_index
+                        < len(band_names)
+                        else f"band{band_index}"
+                    )
+                    summary[
+                        f"bsr_beta_{band_name}_mean"
+                    ] = float(
+                        band_betas[
+                            band_index
+                        ].mean().item()
+                    )
+                    summary[
+                        f"bsr_entropy_{band_name}_mean"
+                    ] = float(
+                        band_entropy[
+                            band_index
+                        ].mean().item()
+                    )
+                    summary[
+                        f"bsr_self_{band_name}_mean"
+                    ] = float(
+                        diagonal[
+                            band_index
+                        ].mean().item()
+                    )
+                    summary[
+                        f"bsr_energy_{band_name}_mean"
+                    ] = float(
+                        normalized_energy[
+                            :,
+                            band_index,
+                        ].mean().item()
+                    )
+
+                self.supa_summary = summary
+
+        self.global_state = avg_state
+        self.global_state_by_client = (
+            global_state_by_client
+        )
+        self.prev_avg_state = (
+            self._clone_state(
+                avg_state
+            )
+        )
+        self.round += 1
+
+        self.message_pool["server"] = {
+            "round": self.round,
+            "global_state": self.global_state,
+            "global_state_by_client": (
+                self.global_state_by_client
+            ),
+            "supa_summary": self.supa_summary,
+        }
+    def _save_bsr_route_snapshot(
+        self,
+        *,
+        active_client_ids,
+        routes,
+        band_betas,
+        band_entropy,
+        normalized_energy,
+        direction_similarity,
+        classifier_routes,
+        classifier_betas,
+        base_weights,
+        exact_count,
+    ):
+        # Save BSR routing tensors without changing training.
+        import os
+        from pathlib import Path
+
+        import numpy as np
+
+        enabled = os.environ.get(
+            "BSR_SAVE_ROUTES",
+            "0",
+        ).strip().lower()
+
+        if enabled not in {
+            "1",
+            "true",
+            "yes",
+            "on",
+        }:
+            return
+
+        round_id = int(
+            getattr(self, "round", -1)
+        )
+
+        every_text = os.environ.get(
+            "BSR_SAVE_ROUTE_EVERY",
+            "1",
+        )
+        try:
+            every = max(
+                1,
+                int(every_text),
+            )
+        except ValueError:
+            every = 1
+
+        selected_text = os.environ.get(
+            "BSR_SAVE_ROUTE_ROUNDS",
+            "",
+        ).strip()
+
+        if selected_text:
+            selected_rounds = {
+                int(item)
+                for item in selected_text.replace(
+                    ",",
+                    " ",
+                ).split()
+                if item
+            }
+            if round_id not in selected_rounds:
+                return
+        elif round_id % every != 0:
+            return
+
+        args = getattr(
+            self,
+            "args",
+            None,
+        )
+        result_root = getattr(
+            args,
+            "result_root",
+            "./results",
+        )
+        exp_name = getattr(
+            args,
+            "exp",
+            None,
+        )
+
+        if not exp_name:
+            return
+
+        route_dir = (
+            Path(result_root)
+            / str(exp_name)
+            / "bsr_routes"
+        )
+        route_dir.mkdir(
+            parents=True,
+            exist_ok=True,
+        )
+
+        destination = (
+            route_dir
+            / f"round_{round_id:04d}.npz"
+        )
+        temporary = destination.with_suffix(
+            ".npz.tmp"
+        )
+
+        def as_numpy(value):
+            if hasattr(value, "detach"):
+                value = (
+                    value.detach()
+                    .float()
+                    .cpu()
+                    .numpy()
+                )
+            return np.asarray(value)
+
+        num_clients = len(
+            active_client_ids
+        )
+        exact_rate = (
+            float(exact_count)
+            / float(max(num_clients, 1))
+        )
+
+        payload = {
+            "round": np.asarray(
+                round_id,
+                dtype=np.int64,
+            ),
+            "client_ids": np.asarray(
+                active_client_ids,
+                dtype=np.int64,
+            ),
+            "routes": as_numpy(routes),
+            "band_betas": as_numpy(
+                band_betas
+            ),
+            "band_entropy": as_numpy(
+                band_entropy
+            ),
+            "normalized_energy": as_numpy(
+                normalized_energy
+            ),
+            "direction_similarity": as_numpy(
+                direction_similarity
+            ),
+            "classifier_routes": as_numpy(
+                classifier_routes
+            ),
+            "classifier_betas": as_numpy(
+                classifier_betas
+            ),
+            "base_weights": as_numpy(
+                base_weights
+            ),
+            "band_edges": np.asarray(
+                self.bsr_band_edges,
+                dtype=np.float64,
+            ),
+            "anchor_exact_rate": np.asarray(
+                exact_rate,
+                dtype=np.float64,
+            ),
+            "anchor_mode": np.asarray(
+                str(self.supa_anchor_mode)
+            ),
+            "similarity": np.asarray(
+                str(self.bsr_similarity)
+            ),
+            "classifier_route_mode": np.asarray(
+                str(
+                    self.bsr_classifier_route
+                )
+            ),
+            "band_gate": np.asarray(
+                int(bool(self.bsr_band_gate)),
+                dtype=np.int64,
+            ),
+        }
+
+        with temporary.open("wb") as handle:
+            np.savez_compressed(
+                handle,
+                **payload,
+            )
+
+        os.replace(
+            temporary,
+            destination,
+        )
+
+    def _execute_single(self):
         sampled_clients = self.message_pool["sampled_clients"]
 
         active_client_ids = []
