@@ -169,6 +169,27 @@ class FedSLAServer(BaseServer):
         self.bscr_agreement_gate = bool(
             getattr(args, "bscr_agreement_gate", True)
         )
+        self.bscr_agreement_mode = str(
+            getattr(
+                args,
+                "bscr_agreement_mode",
+                "legacy",
+            )
+        ).strip().lower()
+        self.bscr_agreement_margin = float(
+            getattr(
+                args,
+                "bscr_agreement_margin",
+                0.0,
+            )
+        )
+        self.bscr_agreement_temperature = float(
+            getattr(
+                args,
+                "bscr_agreement_temperature",
+                0.25,
+            )
+        )
         self.bscr_warmup_rounds = int(
             getattr(args, "bscr_warmup_rounds", 5)
         )
@@ -219,6 +240,20 @@ class FedSLAServer(BaseServer):
             )
         if self.bscr_warmup_rounds < 0:
             raise ValueError("bscr_warmup_rounds must be >= 0")
+        if self.bscr_agreement_mode not in [
+            "legacy",
+            "hard",
+            "soft",
+            "off",
+        ]:
+            raise ValueError(
+                "Unsupported bscr_agreement_mode"
+            )
+        if self.bscr_agreement_temperature <= 0.0:
+            raise ValueError(
+                "bscr_agreement_temperature "
+                "must be positive"
+            )
         if self.bscr_classifier_route not in [
             "global",
             "mean",
@@ -648,6 +683,15 @@ class FedSLAServer(BaseServer):
                         alpha_max=self.bscr_alpha_max,
                         agreement_gate=self.bscr_agreement_gate,
                         warmup_active=warmup_active,
+                        agreement_mode=(
+                            self.bscr_agreement_mode
+                        ),
+                        agreement_margin=(
+                            self.bscr_agreement_margin
+                        ),
+                        agreement_temperature=(
+                            self.bscr_agreement_temperature
+                        ),
                     )
 
                     normalized_energy = bscr_diagnostics[
@@ -1184,6 +1228,20 @@ class FedSLAServer(BaseServer):
                     )
                     self.supa_summary["bscr_agreement_mean"] = float(
                         bscr_diagnostics["agreement"].mean().item()
+                    )
+                    self.supa_summary[
+                        "bscr_raw_agreement_mean"
+                    ] = float(
+                        bscr_diagnostics[
+                            "raw_agreement"
+                        ].mean().item()
+                    )
+                    self.supa_summary[
+                        "bscr_agreement_gate_mean"
+                    ] = float(
+                        bscr_diagnostics[
+                            "agreement_gate"
+                        ].mean().item()
                     )
                     self.supa_summary[
                         "bscr_self_retention_mean"

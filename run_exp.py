@@ -403,6 +403,27 @@ def parse_args():
         default=1,
     )
     parser.add_argument(
+        "--bscr_agreement_mode",
+        type=str,
+        default="legacy",
+        choices=[
+            "legacy",
+            "hard",
+            "soft",
+            "off",
+        ],
+    )
+    parser.add_argument(
+        "--bscr_agreement_margin",
+        type=float,
+        default=0.0,
+    )
+    parser.add_argument(
+        "--bscr_agreement_temperature",
+        type=float,
+        default=0.25,
+    )
+    parser.add_argument(
         "--bscr_warmup_rounds",
         type=int,
         default=5,
@@ -632,6 +653,15 @@ def main():
     args.bscr_agreement_gate = bool(
         cli.bscr_agreement_gate
     )
+    args.bscr_agreement_mode = (
+        cli.bscr_agreement_mode
+    )
+    args.bscr_agreement_margin = (
+        cli.bscr_agreement_margin
+    )
+    args.bscr_agreement_temperature = (
+        cli.bscr_agreement_temperature
+    )
     args.bscr_warmup_rounds = cli.bscr_warmup_rounds
     args.bscr_classifier_route = cli.bscr_classifier_route
 
@@ -736,6 +766,15 @@ def main():
         "bscr_alpha_min": args.bscr_alpha_min,
         "bscr_alpha_max": args.bscr_alpha_max,
         "bscr_agreement_gate": args.bscr_agreement_gate,
+        "bscr_agreement_mode": (
+            args.bscr_agreement_mode
+        ),
+        "bscr_agreement_margin": (
+            args.bscr_agreement_margin
+        ),
+        "bscr_agreement_temperature": (
+            args.bscr_agreement_temperature
+        ),
         "bscr_warmup_rounds": args.bscr_warmup_rounds,
         "bscr_classifier_route": args.bscr_classifier_route,
         "gcfl_eps1": args.gcfl_eps1,

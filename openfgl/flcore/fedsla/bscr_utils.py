@@ -217,6 +217,9 @@ def build_bscr_routing(
     alpha_max: float,
     agreement_gate: bool,
     warmup_active: bool,
+    agreement_mode: str = "legacy",
+    agreement_margin: float = 0.0,
+    agreement_temperature: float = 0.25,
 ) -> Tuple[torch.Tensor, torch.Tensor, Dict[str, torch.Tensor]]:
     """Construct band-wise sparse consensus-residual routes.
 
@@ -234,6 +237,27 @@ def build_bscr_routing(
         raise ValueError("require 0 <= alpha_min <= alpha_max <= 1")
     if not 0.0 <= stability_threshold <= 1.0:
         raise ValueError("stability_threshold must be in [0,1]")
+
+    resolved_agreement_mode = str(
+        agreement_mode
+    ).strip().lower()
+    if resolved_agreement_mode == "legacy":
+        resolved_agreement_mode = (
+            "hard" if agreement_gate else "off"
+        )
+    if resolved_agreement_mode not in {
+        "hard",
+        "soft",
+        "off",
+    }:
+        raise ValueError(
+            "agreement_mode must be one of "
+            "['legacy', 'hard', 'soft', 'off']"
+        )
+    if float(agreement_temperature) <= 0.0:
+        raise ValueError(
+            "agreement_temperature must be positive"
+        )
 
     num_clients = ema_responses.size(0)
     num_bands = len(band_masks)
@@ -261,6 +285,8 @@ def build_bscr_routing(
             "peer_confidence": zeros,
             "stability": torch.ones_like(zeros),
             "agreement": zeros,
+            "raw_agreement": zeros,
+            "agreement_gate": zeros,
             "self_retention": torch.ones_like(zeros),
             "effective_neighbors": torch.zeros_like(zeros),
             "peer_top1": zeros,
@@ -295,6 +321,8 @@ def build_bscr_routing(
     peer_confidences = []
     stabilities = []
     agreements = []
+    raw_agreements = []
+    agreement_gates = []
     self_retentions = []
     effective_neighbors_all = []
     peer_top1_all = []
@@ -337,12 +365,41 @@ def build_bscr_routing(
         ).to(dtype=peer_routes.dtype)
 
         peer_mix = peer_routes @ vectors
-        agreement = F.cosine_similarity(vectors, peer_mix, dim=1, eps=1e-12)
-        agreement = torch.clamp(agreement, min=0.0, max=1.0)
+        raw_agreement = F.cosine_similarity(
+            vectors,
+            peer_mix,
+            dim=1,
+            eps=1e-12,
+        )
+
+        # Keep the original non-negative agreement for self-retention.
+        # Soft Agreement changes only lambda gating, preserving a
+        # clean one-factor comparison with the hard and off variants.
+        agreement = torch.clamp(
+            raw_agreement,
+            min=0.0,
+            max=1.0,
+        )
+
+        if resolved_agreement_mode == "hard":
+            agreement_gate_value = agreement
+        elif resolved_agreement_mode == "soft":
+            agreement_gate_value = torch.sigmoid(
+                (
+                    raw_agreement
+                    - float(agreement_margin)
+                )
+                / float(agreement_temperature)
+            )
+        else:
+            agreement_gate_value = torch.ones_like(
+                agreement
+            )
 
         self_retention = (
             float(alpha_min)
-            + (float(alpha_max) - float(alpha_min)) * (1.0 - agreement)
+            + (float(alpha_max) - float(alpha_min))
+            * (1.0 - agreement)
         )
         self_retention = torch.clamp(
             self_retention,
@@ -352,15 +409,32 @@ def build_bscr_routing(
 
         route = (
             self_retention.unsqueeze(1) * identity
-            + (1.0 - self_retention).unsqueeze(1) * peer_routes
+            + (1.0 - self_retention).unsqueeze(1)
+            * peer_routes
         )
-        route = route / (route.sum(dim=1, keepdim=True) + 1e-12)
+        route = route / (
+            route.sum(dim=1, keepdim=True) + 1e-12
+        )
 
-        gate = agreement if agreement_gate else torch.ones_like(agreement)
-        route_lambda = float(lambda_max) * confidence * stability * gate
+        route_lambda = (
+            float(lambda_max)
+            * confidence
+            * stability
+            * agreement_gate_value
+        )
+
+        if resolved_agreement_mode == "soft":
+            eligible_agreement = (
+                raw_agreement
+                > float(agreement_margin)
+            )
+        else:
+            # Preserve the old hard/off floor eligibility exactly.
+            eligible_agreement = agreement > 0.0
+
         eligible = (
             (stability >= float(stability_threshold))
-            & (agreement > 0.0)
+            & eligible_agreement
             & (confidence > 0.0)
         )
         route_lambda = torch.where(
@@ -391,6 +465,10 @@ def build_bscr_routing(
         peer_confidences.append(confidence)
         stabilities.append(stability)
         agreements.append(agreement)
+        raw_agreements.append(raw_agreement)
+        agreement_gates.append(
+            agreement_gate_value
+        )
         self_retentions.append(self_retention)
         effective_neighbors_all.append(torch.exp(peer_entropy))
         peer_top1_all.append(peer_top1)
@@ -405,6 +483,14 @@ def build_bscr_routing(
         "peer_confidence": torch.stack(peer_confidences, dim=0),
         "stability": torch.stack(stabilities, dim=0),
         "agreement": torch.stack(agreements, dim=0),
+        "raw_agreement": torch.stack(
+            raw_agreements,
+            dim=0,
+        ),
+        "agreement_gate": torch.stack(
+            agreement_gates,
+            dim=0,
+        ),
         "self_retention": torch.stack(self_retentions, dim=0),
         "effective_neighbors": torch.stack(effective_neighbors_all, dim=0),
         "peer_top1": torch.stack(peer_top1_all, dim=0),

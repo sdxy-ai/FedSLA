@@ -1,6 +1,15 @@
 #!/usr/bin/env python3
 from __future__ import annotations
 
+import sys
+from pathlib import Path
+
+# Make the repository root importable when this file is run as
+# `python scripts/test_bscr_soft_agreement.py`.
+REPO_ROOT = Path(__file__).resolve().parents[1]
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
+
 import torch
 
 from openfgl.flcore.fedsla.bscr_utils import build_bscr_routing
