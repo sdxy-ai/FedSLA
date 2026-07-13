@@ -23,10 +23,16 @@ import pandas as pd
 
 
 VARIANT_LABELS = {
+    "bsr_global6": "BSR-only (6 Global Epochs)",
+    "bsr_safe_adapter_5p1": (
+        "FedSLA-BSR (5+1 Safe Adapter)"
+    ),
+    "bsr_safe_adapter": "BSR + Safe Adapter",
     "bsr_only": "BSR-only",
     "bsr_head": "BSR + Local Head",
     "bsr_adapter": "BSR + Adapter",
     "bsr_full": "FedSLA-BSR-Full",
+    "bsr_global4": "BSR-only (4 Global Epochs)",
 }
 
 COLS = {

@@ -647,6 +647,18 @@ def main():
         "fedstar_n_rw": args.fedstar_n_rw,
         "fedstar_n_dg": args.fedstar_n_dg,
         "fedstar_type_init": args.fedstar_type_init,
+        "local_head": args.local_head,
+
+        "upload_adapter": args.upload_adapter,
+        "safe_adapter": args.safe_adapter,
+        "adapter_epochs": args.adapter_epochs,
+        "global_epochs": args.global_epochs,
+        "total_local_epochs": (
+            args.adapter_epochs + args.global_epochs
+        ),
+        "adapter_gate_metric": args.adapter_gate_metric,
+        "supa_route_mode": args.supa_route_mode,
+        "supa_anchor_mode": args.supa_anchor_mode,
     }
     for name, value in fields.items():
         print(f"{name} : {value}")
