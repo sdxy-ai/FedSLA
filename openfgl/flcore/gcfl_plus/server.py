@@ -5,6 +5,8 @@ import networkx as nx
 from openfgl.flcore.gcfl_plus.gcfl_plus_config import config
 import numpy as np
 from openfgl.flcore.gcfl_plus.models import CrossDomainGIN
+import json
+import os
 
 
 class GCFLPlusServer(BaseServer):
@@ -46,56 +48,182 @@ class GCFLPlusServer(BaseServer):
 
         self.cluster_indices = [[i for i in range(args.num_clients)]]
         self.seqs_grads = {i:[] for i in range(args.num_clients)}
-        self.EPS_1 = config['eps1']
-        self.EPS_2 = config['eps2']
-        self.seq_length = config['seq_length']
-        self.standardize = config['standardize']
+        self.EPS_1 = float(
+            getattr(args, "gcfl_eps1", config["eps1"])
+        )
+        self.EPS_2 = float(
+            getattr(args, "gcfl_eps2", config["eps2"])
+        )
+        self.seq_length = int(
+            getattr(
+                args,
+                "gcfl_seq_length",
+                config["seq_length"],
+            )
+        )
+        self.standardize = bool(
+            getattr(
+                args,
+                "gcfl_standardize",
+                config["standardize"],
+            )
+        )
         self.num_clients = args.num_clients
         self.cluster_weights = [[self.W for i in range(self.num_clients)]]
+        self.cluster_log_path = os.path.join(
+        self.args.result_root,
+        self.args.exp_name,
+        "gcfl_clusters.jsonl",
+        )
+
+        os.makedirs(
+            os.path.dirname(self.cluster_log_path),
+            exist_ok=True,
+        )
+
+        with open(
+            self.cluster_log_path,
+            "w",
+            encoding="utf-8",
+        ):
+            pass
 
 
 
     def execute(self):
-        """
-        Executes the server-side update procedure. The server collects gradient norms from clients, 
-        computes pairwise DTW distances, and performs clustering of clients based on these distances. 
-        If clustering conditions are met, the clients are split into new clusters, and their weights are updated accordingly.
-        """
-        for i in self.message_pool["sampled_clients"]:
-            self.seqs_grads[i].append(self.message_pool[f"client_{i}"]["convGradsNorm"])
+        for client_id in self.message_pool[
+            "sampled_clients"
+        ]:
+            self.seqs_grads[client_id].append(
+                self.message_pool[
+                    f"client_{client_id}"
+                ]["convGradsNorm"]
+            )
 
+        old_num_clusters = len(self.cluster_indices)
         cluster_indices_new = []
-        for idc in self.cluster_indices:
-            max_norm = self.compute_max_update_norm(idc)
-            mean_norm = self.compute_mean_update_norm(idc)
-            if mean_norm < self.EPS_1 and max_norm > self.EPS_2 and len(idc) > 2 and self.message_pool["round"] > 20 \
-                    and all(len(value) >= self.seq_length for value in self.seqs_grads.values()):
+        cluster_stats = []
 
-                tmp = [self.seqs_grads[id_][-self.seq_length:] for id_ in idc]
-                dtw_distances = self.compute_pairwise_distances(tmp, self.standardize)
-                c1, c2 = self.min_cut(np.max(dtw_distances) - dtw_distances, idc)
-                cluster_indices_new += [c1, c2]
+        for cluster in self.cluster_indices:
+            max_norm = self.compute_max_update_norm(
+                cluster
+            )
+            mean_norm = self.compute_mean_update_norm(
+                cluster
+            )
 
-                self.seqs_grads = {i: [] for i in range(self.num_clients)}
+            enough_sequence = all(
+                len(self.seqs_grads[client_id])
+                >= self.seq_length
+                for client_id in cluster
+            )
+
+            should_split = (
+                mean_norm < self.EPS_1
+                and max_norm > self.EPS_2
+                and len(cluster) > 2
+                and self.message_pool["round"] > 20
+                and enough_sequence
+            )
+
+            cluster_stats.append(
+                {
+                    "clients": [
+                        int(x) for x in cluster
+                    ],
+                    "mean_norm": float(mean_norm),
+                    "max_norm": float(max_norm),
+                    "enough_sequence": bool(
+                        enough_sequence
+                    ),
+                    "should_split": bool(
+                        should_split
+                    ),
+                }
+            )
+
+            if should_split:
+                sequences = [
+                    self.seqs_grads[client_id][
+                        -self.seq_length:
+                    ]
+                    for client_id in cluster
+                ]
+
+                dtw_distances = (
+                    self.compute_pairwise_distances(
+                        sequences,
+                        self.standardize,
+                    )
+                )
+
+                cluster_1, cluster_2 = self.min_cut(
+                    np.max(dtw_distances)
+                    - dtw_distances,
+                    cluster,
+                )
+
+                cluster_indices_new.extend(
+                    [cluster_1, cluster_2]
+                )
+
+                for client_id in cluster:
+                    self.seqs_grads[client_id] = []
             else:
-                cluster_indices_new += [idc]
+                cluster_indices_new.append(cluster)
 
         self.cluster_indices = cluster_indices_new
-        self.cluster_weights = self.get_cluster_weights()
+        self.cluster_weights = (
+            self.get_cluster_weights()
+        )
+
+        record = {
+            "round": int(
+                self.message_pool["round"]
+            ),
+            "eps1": float(self.EPS_1),
+            "eps2": float(self.EPS_2),
+            "seq_length": int(self.seq_length),
+            "standardize": bool(self.standardize),
+            "split_happened": (
+                len(self.cluster_indices)
+                > old_num_clusters
+            ),
+            "cluster_indices": [
+                [int(x) for x in cluster]
+                for cluster in self.cluster_indices
+            ],
+            "cluster_stats": cluster_stats,
+        }
+
+        with open(
+            self.cluster_log_path,
+            "a",
+            encoding="utf-8",
+        ) as file:
+            file.write(
+                json.dumps(record) + "\n"
+            )
 
 
 
     def send_message(self):
-        """
-        Sends the updated cluster indices and corresponding weights back to the clients.
-        This information is used by the clients to update their local models based on their cluster assignment.
-        """
+        model_numel = sum(
+            int(value.numel())
+            for value in self.W.values()
+        )
 
         self.message_pool["server"] = {
             "cluster_indices": self.cluster_indices,
-            "cluster_weights": self.cluster_weights
-        }
+            "cluster_weights": self.cluster_weights,
 
+            # Conceptually each client receives only its assigned
+            # personalized cluster model, not every model in the
+            # in-process message pool.
+            "num_download_params_per_client": (
+                model_numel
+            ),
+        }
 
     def get_cluster_weights(self):
         """

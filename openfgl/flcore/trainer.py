@@ -417,15 +417,49 @@ class FGLTrainer:
             elif "weight" in client_msg:
                 upload_params += state_dict_numel(client_msg["weight"])
 
-        server_msg = self.message_pool.get("server", {})
-        server_params = 0
+        server_msg = self.message_pool.get(
+            "server",
+            {},
+        )
 
-        if "global_state" in server_msg:
-            server_params = state_dict_numel(server_msg["global_state"])
-        elif "weight" in server_msg:
-            server_params = state_dict_numel(server_msg["weight"])
+        sampled_clients = self.message_pool.get(
+            "sampled_clients",
+            [],
+        )
 
-        download_params = server_params * len(self.message_pool.get("sampled_clients", []))
+        if "num_download_params" in server_msg:
+            # Explicit total download count for this round.
+            download_params = int(
+                server_msg["num_download_params"]
+            )
+
+        elif (
+            "num_download_params_per_client"
+            in server_msg
+        ):
+            download_params = int(
+                server_msg[
+                    "num_download_params_per_client"
+                ]
+            ) * len(sampled_clients)
+
+        else:
+            server_params = 0
+
+            if "global_state" in server_msg:
+                server_params = state_dict_numel(
+                    server_msg["global_state"]
+                )
+
+            elif "weight" in server_msg:
+                server_params = state_dict_numel(
+                    server_msg["weight"]
+                )
+
+            download_params = (
+                server_params
+                * len(sampled_clients)
+            )
 
         evaluation_result["current_upload_params"] = int(upload_params)
         evaluation_result["current_download_params"] = int(download_params)

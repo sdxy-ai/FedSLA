@@ -7,45 +7,37 @@ from torch_geometric.loader import DataLoader
 
 
 class FedStarServer(BaseServer):
-    """
-    FedStarServer is the server-side implementation for the Federated Learning algorithm described 
-    in the paper 'Federated Learning on Non-IID Graphs via Structural Knowledge Sharing'.
-    This class handles the aggregation of model updates from clients, structural knowledge sharing, 
-    and the distribution of the aggregated global model.
+    def __init__(
+        self,
+        args,
+        global_data,
+        data_dir,
+        message_pool,
+        device,
+    ):
+        super().__init__(
+            args,
+            global_data,
+            data_dir,
+            message_pool,
+            device,
+            personalized=True,
+        )
 
-    Attributes:
-        task (object): The task object that holds the model and data for training.
-        device (torch.device): The device on which computations will be performed.
-    """
-    
-    
-    def __init__(self, args, global_data, data_dir, message_pool, device):
-        """
-        Initializes the FedStarServer.
+        self.n_rw = int(
+            getattr(args, "fedstar_n_rw", config["n_rw"])
+        )
+        self.n_dg = int(
+            getattr(args, "fedstar_n_dg", config["n_dg"])
+        )
 
-        Args:
-            args (Namespace): Arguments containing model and training configurations.
-            global_data (object): The global dataset used for centralized pretraining or evaluation.
-            data_dir (str): Directory containing the data.
-            message_pool (object): Pool for managing messages between server and clients.
-            device (torch.device): Device to run the computations on.
-        """
-        super(FedStarServer, self).__init__(args, global_data, data_dir, message_pool, device, personalized=True)
-        self.task.load_custom_model(serverGIN_dc(n_se=config["n_rw"] + config["n_dg"],
-                                                 num_layers=self.args.num_layers, hid_dim=self.args.hid_dim).to(self.device))
-        if global_data is not None:
-            self.task.data = init_structure_encoding(config["n_rw"], config["n_dg"], self.task.data,
-                                                     config["type_init"])
-
-            tmp = torch.nonzero(self.task.train_mask, as_tuple=True)[0]
-            self.task.splitted_data['train_dataloader'] = DataLoader([self.task.data[i] for i in tmp],
-                                                                     batch_size=self.args.batch_size, shuffle=False)
-            tmp = torch.nonzero(self.task.val_mask, as_tuple=True)[0]
-            self.task.splitted_data['val_dataloader'] = DataLoader([self.task.data[i] for i in tmp],
-                                                                   batch_size=self.args.batch_size, shuffle=False)
-            tmp = torch.nonzero(self.task.test_mask, as_tuple=True)[0]
-            self.task.splitted_data['test_dataloader'] = DataLoader([self.task.data[i] for i in tmp],
-                                                                    batch_size=self.args.batch_size, shuffle=False)
+        self.task.load_custom_model(
+            serverGIN_dc(
+                n_se=self.n_rw + self.n_dg,
+                num_layers=self.args.num_layers,
+                hid_dim=self.args.hid_dim,
+            ).to(self.device)
+        )
 
 
 
@@ -76,12 +68,14 @@ class FedStarServer(BaseServer):
 
 
     def send_message(self):
-        """
-        Sends the aggregated global model to the clients.
+        shared_weight = {
+            name: value.detach().clone()
+            for name, value in (
+                self.task.model.state_dict().items()
+            )
+            if "_s" in name
+        }
 
-        The server sends the global model's state_dict, which includes the updated structural 
-        knowledge parameters, to the clients for the next round of training.
-        """
         self.message_pool["server"] = {
-            "weight": self.task.model.state_dict()
+            "weight": shared_weight,
         }

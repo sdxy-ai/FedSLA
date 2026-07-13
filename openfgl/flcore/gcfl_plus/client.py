@@ -82,30 +82,83 @@ class GCFLPlusClient(BaseClient):
         # grads = {key: value.grad for key, value in self.W.items()}
         # self.gradsNorm = torch.norm(flatten(grads)).item()
 
-        grads_conv = {key: self.W[key].grad for key in self.gconvNames}
-        self.convGradsNorm = torch.norm(flatten(grads_conv)).item()
+        grads_conv = {
+            key: self.W[key].grad.detach()
+            for key in self.gconvNames
+            if self.W[key].grad is not None
+        }
+
+        if not grads_conv:
+            raise RuntimeError(
+                f"GCFL+ client {self.client_id} "
+                "did not obtain gradients for any "
+                "graph-convolution parameter."
+            )
+
+        self.convGradsNorm = torch.norm(
+            flatten(grads_conv)
+        ).item()
+
+        if not np.isfinite(self.convGradsNorm):
+            raise FloatingPointError(
+                f"GCFL+ client {self.client_id} "
+                "produced a non-finite gradient norm: "
+                f"{self.convGradsNorm}"
+            )
 
         for k in self.gconvNames:
             self.W[k].data = self.W_old[k].data.clone()
 
     def send_message(self):
-        """
-        Sends the updated model parameters, gradient norms, and weight differences to the server.
-        This information will be used by the server to update the global model and cluster assignments.
+        if self.gconvNames is None:
+            raise RuntimeError(
+                f"GCFL+ client {self.client_id}: "
+                "shared parameter names have not been initialized."
+            )
 
-        The message contains:
-            - num_samples: The number of samples the client trained on.
-            - W: The current model parameters.
-            - convGradsNorm: The norm of the gradients for the graph convolutional layers.
-            - dW: The differences between the current and previous model parameters.
-        """
-        self.message_pool[f"client_{self.client_id}"] = {
-            "num_samples": self.task.num_samples,
-            "W": self.W,
-            "convGradsNorm": self.convGradsNorm,
-            "dW": self.dW
+        shared_names = list(self.gconvNames)
+
+        # Only transmit parameters that the GCFL+ server actually uses.
+        shared_W = {
+            name: self.W[name].detach().clone()
+            for name in shared_names
         }
 
+        shared_dW = {
+            name: self.dW[name].detach().clone()
+            for name in shared_names
+        }
+
+        shared_weight_numel = sum(
+            int(value.numel())
+            for value in shared_W.values()
+        )
+
+        shared_update_numel = sum(
+            int(value.numel())
+            for value in shared_dW.values()
+        )
+
+        # The scalar gradient norm is also transmitted.
+        num_upload_params = (
+            shared_weight_numel
+            + shared_update_numel
+            + 1
+        )
+
+        self.message_pool[
+            f"client_{self.client_id}"
+        ] = {
+            "num_samples": self.task.num_samples,
+            "W": shared_W,
+            "dW": shared_dW,
+            "convGradsNorm": float(
+                self.convGradsNorm
+            ),
+            "num_upload_params": int(
+                num_upload_params
+            ),
+        }
 
 
 def flatten(w):

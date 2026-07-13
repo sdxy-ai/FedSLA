@@ -548,6 +548,78 @@ class GraphClsTask(BaseTask):
 
         return split_dict
 
+
+    def rebuild_loaders_from_current_data(
+        self,
+        rerun_processing: bool = False,
+        ):
+        """
+        Rebuild train/validation/test loaders after self.data has been
+        modified in place, for example after adding FedStar structural
+        encodings.
+
+        The existing canonical masks are preserved.
+        """
+
+        train_idx = mask_tensor_to_idx(self.train_mask)
+        val_idx = mask_tensor_to_idx(self.val_mask)
+        test_idx = mask_tensor_to_idx(self.test_mask)
+
+        train_loader = self._make_loader(
+            train_idx,
+            split_offset=1,
+        )
+        val_loader = self._make_loader(
+            val_idx,
+            split_offset=2,
+        )
+        test_loader = self._make_loader(
+            test_idx,
+            split_offset=3,
+        )
+
+        rebuilt_split = {
+            "data": self.data,
+            "train_dataloader": train_loader,
+            "val_dataloader": val_loader,
+            "test_dataloader": test_loader,
+            "train_mask": self.train_mask,
+            "val_mask": self.val_mask,
+            "test_mask": self.test_mask,
+        }
+
+        self.splitted_data = rebuilt_split
+
+        if rerun_processing:
+            self.processed_data = processing(
+                args=self.args,
+                splitted_data=self.splitted_data,
+                processed_dir=self.data_dir,
+                client_id=self.client_id,
+            )
+        else:
+            # For FedStar, topology simulation and canonical splitting
+            # have already been completed. Only the batches need to be
+            # reconstructed so that stc_enc is collated into each Batch.
+            self.processed_data = self.splitted_data
+
+        self._cache_split_loaders_inplace(self.splitted_data)
+
+        if self.processed_data is not self.splitted_data:
+            self._cache_split_loaders_inplace(
+                self.processed_data
+            )
+
+        self.train_dataloader = self.splitted_data[
+            "train_dataloader"
+        ]
+        self.val_dataloader = self.splitted_data[
+            "val_dataloader"
+        ]
+        self.test_dataloader = self.splitted_data[
+            "test_dataloader"
+        ]
+
     # ------------------------------------------------------------------
     # Split loading
     # ------------------------------------------------------------------

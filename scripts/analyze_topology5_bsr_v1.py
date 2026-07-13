@@ -19,6 +19,7 @@ LABELS = {
     "bsr_hybrid_nogate_full": "T4 BSR w/o band gate",
     "bsr_gate_sent": "T5 BSR w/o classifier co-route",
     "bsr_full": "T6 FedSLA-BSR full",
+    "fedssp": "T7 FedSSP",
 }
 
 CLIENT_COLUMNS = {

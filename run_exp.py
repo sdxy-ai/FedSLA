@@ -175,6 +175,48 @@ def parse_args():
         choices=["accuracy", "macro_f1"],
     )
 
+    # GCFL+
+    parser.add_argument(
+        "--gcfl_eps1",
+        type=float,
+        default=0.05,
+    )
+    parser.add_argument(
+        "--gcfl_eps2",
+        type=float,
+        default=0.1,
+    )
+    parser.add_argument(
+        "--gcfl_seq_length",
+        type=int,
+        default=5,
+    )
+    parser.add_argument(
+        "--gcfl_standardize",
+        type=int,
+        default=0,
+    )
+
+    # FedStar
+    parser.add_argument(
+        "--fedstar_n_rw",
+        type=int,
+        default=16,
+    )
+    parser.add_argument(
+        "--fedstar_n_dg",
+        type=int,
+        default=16,
+    )
+    parser.add_argument(
+        "--fedstar_type_init",
+        type=str,
+        default="rw_dg",
+        choices=["rw", "dg", "rw_dg"],
+    )
+
+
+
     # FedSLA-SUPA
     parser.add_argument(
         "--spectral_update_agg",
@@ -450,6 +492,20 @@ def main():
     )
     args.adapter_gate_metric = cli.adapter_gate_metric
 
+
+    # GCFL+
+    args.gcfl_eps1 = cli.gcfl_eps1
+    args.gcfl_eps2 = cli.gcfl_eps2
+    args.gcfl_seq_length = cli.gcfl_seq_length
+    args.gcfl_standardize = bool(
+        cli.gcfl_standardize
+    )
+
+    # FedStar
+    args.fedstar_n_rw = cli.fedstar_n_rw
+    args.fedstar_n_dg = cli.fedstar_n_dg
+    args.fedstar_type_init = cli.fedstar_type_init
+
     # FedSLA-SUPA
     args.spectral_update_agg = bool(
         cli.spectral_update_agg
@@ -583,6 +639,14 @@ def main():
         "bsr_classifier_route": (
             args.bsr_classifier_route
         ),
+
+        "gcfl_eps1": args.gcfl_eps1,
+        "gcfl_eps2": args.gcfl_eps2,
+        "gcfl_seq_length": args.gcfl_seq_length,
+        "gcfl_standardize": args.gcfl_standardize,
+        "fedstar_n_rw": args.fedstar_n_rw,
+        "fedstar_n_dg": args.fedstar_n_dg,
+        "fedstar_type_init": args.fedstar_type_init,
     }
     for name, value in fields.items():
         print(f"{name} : {value}")

@@ -1,0 +1,23 @@
+PROTEINS topology-skew, 5 clients, 100 rounds, seeds 0/1/2.
+
+Sample-weighted test results:
+Global-Cheb: Acc 0.6853 ± 0.0198, Macro-F1 0.6328 ± 0.0222
+SUPA-v2:     Acc 0.6925 ± 0.0386, Macro-F1 0.6401 ± 0.0446
+FedSLA-BSR:  Acc 0.6940 ± 0.0342, Macro-F1 0.6389 ± 0.0436
+FedSSP:      Acc 0.6379 ± 0.0114, Macro-F1 0.5520 ± 0.0156
+
+FedSLA-BSR versus FedSSP:
++5.61 percentage points in test accuracy
++8.69 percentage points in test Macro-F1
++12.94 percentage points in worst-client accuracy
++11.22 percentage points in worst-client Macro-F1
+
+BSR route evidence:
+Route pair L1: 0.0107 ± 0.0025
+Cross-band top1 difference: 0.7111 ± 0.1018
+Unique top1 neighbors: 2.2667 ± 0.2309
+
+Conclusion:
+FedSLA-BSR achieves the highest average test accuracy, remains
+competitive with SUPA-v2 in Macro-F1 and worst-client performance,
+and substantially outperforms FedSSP under topology heterogeneity.
