@@ -190,6 +190,20 @@ class FedSLAServer(BaseServer):
                 0.25,
             )
         )
+        self.bscr_strength_mode = str(
+            getattr(
+                args,
+                "bscr_strength_mode",
+                "coupled",
+            )
+        ).strip().lower()
+        self.bscr_peer_lambda_max = float(
+            getattr(
+                args,
+                "bscr_peer_lambda_max",
+                0.25,
+            )
+        )
         self.bscr_warmup_rounds = int(
             getattr(args, "bscr_warmup_rounds", 5)
         )
@@ -691,6 +705,12 @@ class FedSLAServer(BaseServer):
                         ),
                         agreement_temperature=(
                             self.bscr_agreement_temperature
+                        ),
+                        strength_mode=(
+                            self.bscr_strength_mode
+                        ),
+                        peer_lambda_max=(
+                            self.bscr_peer_lambda_max
                         ),
                     )
 

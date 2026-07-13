@@ -201,7 +201,7 @@ def _neighbor_stability(
     return stability
 
 
-def build_bscr_routing(
+def _build_bscr_routing_coupled(
     ema_responses: torch.Tensor,
     band_masks: Sequence[torch.Tensor],
     client_ids: Sequence[int],
@@ -552,3 +552,185 @@ def save_bscr_diagnostics(
     with temporary.open("wb") as handle:
         np.savez_compressed(handle, **payload)
     os.replace(temporary, destination)
+
+def build_bscr_routing(
+    *args,
+    strength_mode: str = "coupled",
+    peer_lambda_max: float = 0.25,
+    **kwargs,
+):
+    # Backward-compatible wrapper with optional self/peer decoupling.
+    resolved_strength_mode = str(
+        strength_mode
+    ).strip().lower()
+    if resolved_strength_mode not in {
+        "coupled",
+        "decoupled_peer",
+    }:
+        raise ValueError(
+            "strength_mode must be one of "
+            "['coupled', 'decoupled_peer']"
+        )
+    if float(peer_lambda_max) < 0.0:
+        raise ValueError(
+            "peer_lambda_max must be non-negative"
+        )
+
+    routes, band_lambdas, diagnostics = (
+        _build_bscr_routing_coupled(
+            *args,
+            **kwargs,
+        )
+    )
+    diagnostics = dict(diagnostics)
+
+    if "self_retention" not in diagnostics:
+        raise KeyError(
+            "BSCR diagnostics do not contain self_retention"
+        )
+
+    self_retention = diagnostics[
+        "self_retention"
+    ]
+    lambda_self = (
+        band_lambdas * self_retention
+    )
+    coupled_peer = (
+        band_lambdas
+        * (1.0 - self_retention)
+    )
+
+    diagnostics["lambda_self"] = lambda_self
+    diagnostics["lambda_peer"] = coupled_peer
+    diagnostics["band_lambdas"] = band_lambdas
+
+    if resolved_strength_mode == "coupled":
+        return routes, band_lambdas, diagnostics
+
+    required = [
+        "agreement",
+        "peer_confidence",
+        "stability",
+    ]
+    missing = [
+        key
+        for key in required
+        if key not in diagnostics
+    ]
+    if missing:
+        raise KeyError(
+            "Missing BSCR diagnostics required for "
+            f"decoupled_peer: {missing}"
+        )
+
+    agreement = diagnostics["agreement"]
+    confidence = diagnostics["peer_confidence"]
+    stability = diagnostics["stability"]
+
+    # Reuse the original Hard-BSCR nonzero mask so the new peer
+    # term cannot bypass stability, confidence, or agreement checks.
+    eligible = band_lambdas > 0.0
+    if bool(kwargs.get("warmup_active", False)):
+        eligible = torch.zeros_like(
+            eligible,
+            dtype=torch.bool,
+        )
+
+    lambda_peer = (
+        float(peer_lambda_max)
+        * confidence
+        * stability
+        * agreement
+    )
+    lambda_peer = torch.where(
+        eligible,
+        lambda_peer,
+        torch.zeros_like(lambda_peer),
+    )
+
+    total_lambda = lambda_self + lambda_peer
+    decoupled_retention = torch.where(
+        total_lambda > 1e-12,
+        lambda_self / (total_lambda + 1e-12),
+        torch.ones_like(total_lambda),
+    )
+    decoupled_retention = torch.clamp(
+        decoupled_retention,
+        min=0.0,
+        max=1.0,
+    )
+
+    peer_routes = diagnostics.get("peer_routes")
+    if peer_routes is None:
+        num_clients = routes.size(-1)
+        identity = torch.eye(
+            num_clients,
+            device=routes.device,
+            dtype=routes.dtype,
+        ).unsqueeze(0).expand_as(routes)
+
+        denominator = (
+            1.0 - self_retention
+        ).unsqueeze(-1)
+        safe_denominator = torch.clamp(
+            denominator,
+            min=1e-12,
+        )
+        peer_routes = (
+            routes
+            - self_retention.unsqueeze(-1)
+            * identity
+        ) / safe_denominator
+        peer_routes = torch.where(
+            denominator > 1e-12,
+            peer_routes,
+            identity,
+        )
+        peer_routes = torch.clamp(
+            peer_routes,
+            min=0.0,
+        )
+        peer_routes = peer_routes / (
+            peer_routes.sum(
+                dim=-1,
+                keepdim=True,
+            )
+            + 1e-12
+        )
+    else:
+        num_clients = peer_routes.size(-1)
+        identity = torch.eye(
+            num_clients,
+            device=peer_routes.device,
+            dtype=peer_routes.dtype,
+        ).unsqueeze(0).expand_as(peer_routes)
+
+    decoupled_routes = (
+        decoupled_retention.unsqueeze(-1)
+        * identity
+        + (
+            1.0 - decoupled_retention
+        ).unsqueeze(-1)
+        * peer_routes
+    )
+    decoupled_routes = decoupled_routes / (
+        decoupled_routes.sum(
+            dim=-1,
+            keepdim=True,
+        )
+        + 1e-12
+    )
+
+    diagnostics["lambda_self"] = lambda_self
+    diagnostics["lambda_peer"] = lambda_peer
+    diagnostics["band_lambdas"] = total_lambda
+    diagnostics[
+        "self_retention"
+    ] = decoupled_retention
+
+    return (
+        decoupled_routes,
+        total_lambda,
+        diagnostics,
+    )
+

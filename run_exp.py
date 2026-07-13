@@ -424,6 +424,20 @@ def parse_args():
         default=0.25,
     )
     parser.add_argument(
+        "--bscr_strength_mode",
+        type=str,
+        default="coupled",
+        choices=[
+            "coupled",
+            "decoupled_peer",
+        ],
+    )
+    parser.add_argument(
+        "--bscr_peer_lambda_max",
+        type=float,
+        default=0.25,
+    )
+    parser.add_argument(
         "--bscr_warmup_rounds",
         type=int,
         default=5,
@@ -662,6 +676,12 @@ def main():
     args.bscr_agreement_temperature = (
         cli.bscr_agreement_temperature
     )
+    args.bscr_strength_mode = (
+        cli.bscr_strength_mode
+    )
+    args.bscr_peer_lambda_max = (
+        cli.bscr_peer_lambda_max
+    )
     args.bscr_warmup_rounds = cli.bscr_warmup_rounds
     args.bscr_classifier_route = cli.bscr_classifier_route
 
@@ -774,6 +794,12 @@ def main():
         ),
         "bscr_agreement_temperature": (
             args.bscr_agreement_temperature
+        ),
+        "bscr_strength_mode": (
+            args.bscr_strength_mode
+        ),
+        "bscr_peer_lambda_max": (
+            args.bscr_peer_lambda_max
         ),
         "bscr_warmup_rounds": args.bscr_warmup_rounds,
         "bscr_classifier_route": args.bscr_classifier_route,
