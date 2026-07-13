@@ -292,7 +292,12 @@ def parse_args():
         "--supa_route_mode",
         type=str,
         default="single",
-        choices=["single", "bsr"],
+        choices=[
+            "single",
+            "bsr",
+            "bsr_uniform_peer",
+            "bscr",
+        ],
     )
 
     parser.add_argument(
@@ -351,6 +356,63 @@ def parse_args():
         default="energy_weighted",
         choices=["global", "mean", "energy_weighted"],
     )    
+    parser.add_argument(
+        "--bscr_ema_mu",
+        type=float,
+        default=0.9,
+    )
+    parser.add_argument(
+        "--bscr_peer_k",
+        type=int,
+        default=-1,
+        help="-1 means ceil(sqrt(num_clients)).",
+    )
+    parser.add_argument(
+        "--bscr_mutual_topk",
+        type=int,
+        default=1,
+    )
+    parser.add_argument(
+        "--bscr_lambda_max",
+        type=float,
+        default=0.5,
+    )
+    parser.add_argument(
+        "--bscr_lambda_floor",
+        type=float,
+        default=0.05,
+    )
+    parser.add_argument(
+        "--bscr_stability_threshold",
+        type=float,
+        default=0.5,
+    )
+    parser.add_argument(
+        "--bscr_alpha_min",
+        type=float,
+        default=0.5,
+    )
+    parser.add_argument(
+        "--bscr_alpha_max",
+        type=float,
+        default=0.9,
+    )
+    parser.add_argument(
+        "--bscr_agreement_gate",
+        type=int,
+        default=1,
+    )
+    parser.add_argument(
+        "--bscr_warmup_rounds",
+        type=int,
+        default=5,
+    )
+    parser.add_argument(
+        "--bscr_classifier_route",
+        type=str,
+        default="global",
+        choices=["global", "mean", "energy_weighted"],
+    )
 
     # Spectral analysis
     parser.add_argument("--save_spectral", type=int, default=0)
@@ -418,7 +480,15 @@ def main():
     # Basic
     args.root = cli.root
     args.result_root = cli.result_root
-    args.exp_name = cli.exp
+    seed_suffix = f"_seed_{args.seed}"
+
+    if str(cli.exp).endswith(seed_suffix):
+        resolved_exp_name = str(cli.exp)
+    else:
+        resolved_exp_name = f"{cli.exp}{seed_suffix}"
+
+    args.exp_name = resolved_exp_name
+    args.exp = resolved_exp_name
 
     # Task and data
     args.scenario = cli.scenario
@@ -549,6 +619,21 @@ def main():
     args.bsr_classifier_route = (
         cli.bsr_classifier_route
     )
+    args.bscr_ema_mu = cli.bscr_ema_mu
+    args.bscr_peer_k = cli.bscr_peer_k
+    args.bscr_mutual_topk = bool(cli.bscr_mutual_topk)
+    args.bscr_lambda_max = cli.bscr_lambda_max
+    args.bscr_lambda_floor = cli.bscr_lambda_floor
+    args.bscr_stability_threshold = (
+        cli.bscr_stability_threshold
+    )
+    args.bscr_alpha_min = cli.bscr_alpha_min
+    args.bscr_alpha_max = cli.bscr_alpha_max
+    args.bscr_agreement_gate = bool(
+        cli.bscr_agreement_gate
+    )
+    args.bscr_warmup_rounds = cli.bscr_warmup_rounds
+    args.bscr_classifier_route = cli.bscr_classifier_route
 
     # FedSSP
     args.fedssp_heads = cli.fedssp_heads
@@ -640,6 +725,19 @@ def main():
             args.bsr_classifier_route
         ),
 
+        "bscr_ema_mu": args.bscr_ema_mu,
+        "bscr_peer_k": args.bscr_peer_k,
+        "bscr_mutual_topk": args.bscr_mutual_topk,
+        "bscr_lambda_max": args.bscr_lambda_max,
+        "bscr_lambda_floor": args.bscr_lambda_floor,
+        "bscr_stability_threshold": (
+            args.bscr_stability_threshold
+        ),
+        "bscr_alpha_min": args.bscr_alpha_min,
+        "bscr_alpha_max": args.bscr_alpha_max,
+        "bscr_agreement_gate": args.bscr_agreement_gate,
+        "bscr_warmup_rounds": args.bscr_warmup_rounds,
+        "bscr_classifier_route": args.bscr_classifier_route,
         "gcfl_eps1": args.gcfl_eps1,
         "gcfl_eps2": args.gcfl_eps2,
         "gcfl_seq_length": args.gcfl_seq_length,

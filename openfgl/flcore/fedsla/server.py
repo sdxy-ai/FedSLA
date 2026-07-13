@@ -19,6 +19,14 @@ from openfgl.flcore.fedsla.bsr_utils import (
 )
 
 
+from openfgl.flcore.fedsla.bscr_utils import (
+    build_bscr_routing,
+    remove_weighted_consensus,
+    save_bscr_diagnostics,
+    uniformize_peer_routes,
+    update_ema_by_client,
+)
+
 class FedSLAServer(BaseServer):
     """
     FedSLA server with optional SUPA:
@@ -137,13 +145,86 @@ class FedSLAServer(BaseServer):
                 "energy_weighted",
             )
         ).strip().lower()
+        # BSCR: consensus-residual sparse band routing.
+        self.bscr_ema_mu = float(getattr(args, "bscr_ema_mu", 0.9))
+        self.bscr_peer_k = int(getattr(args, "bscr_peer_k", -1))
+        self.bscr_mutual_topk = bool(
+            getattr(args, "bscr_mutual_topk", True)
+        )
+        self.bscr_lambda_max = float(
+            getattr(args, "bscr_lambda_max", 0.5)
+        )
+        self.bscr_lambda_floor = float(
+            getattr(args, "bscr_lambda_floor", 0.05)
+        )
+        self.bscr_stability_threshold = float(
+            getattr(args, "bscr_stability_threshold", 0.5)
+        )
+        self.bscr_alpha_min = float(
+            getattr(args, "bscr_alpha_min", 0.5)
+        )
+        self.bscr_alpha_max = float(
+            getattr(args, "bscr_alpha_max", 0.9)
+        )
+        self.bscr_agreement_gate = bool(
+            getattr(args, "bscr_agreement_gate", True)
+        )
+        self.bscr_warmup_rounds = int(
+            getattr(args, "bscr_warmup_rounds", 5)
+        )
+        self.bscr_classifier_route = str(
+            getattr(args, "bscr_classifier_route", "global")
+        ).strip().lower()
 
-        if self.supa_route_mode not in ["single", "bsr"]:
+        # Persistent states are keyed by real client IDs.
+        self.bscr_ema_by_client = {}
+        self.bscr_neighbor_history = {}
+
+        if self.supa_route_mode not in [
+            "single",
+            "bsr",
+            "bsr_uniform_peer",
+            "bscr",
+        ]:
             raise ValueError(
                 "supa_route_mode must be one of "
-                "['single', 'bsr']"
+                "['single', 'bsr', 'bsr_uniform_peer', 'bscr']"
             )
 
+        if not 0.0 <= self.bscr_ema_mu < 1.0:
+            raise ValueError("bscr_ema_mu must be in [0,1)")
+        if not (
+            0.0
+            <= self.bscr_lambda_floor
+            <= self.bscr_lambda_max
+            <= 1.0
+        ):
+            raise ValueError(
+                "require 0 <= bscr_lambda_floor "
+                "<= bscr_lambda_max <= 1"
+            )
+        if not (
+            0.0
+            <= self.bscr_alpha_min
+            <= self.bscr_alpha_max
+            <= 1.0
+        ):
+            raise ValueError(
+                "require 0 <= bscr_alpha_min "
+                "<= bscr_alpha_max <= 1"
+            )
+        if not 0.0 <= self.bscr_stability_threshold <= 1.0:
+            raise ValueError(
+                "bscr_stability_threshold must be in [0,1]"
+            )
+        if self.bscr_warmup_rounds < 0:
+            raise ValueError("bscr_warmup_rounds must be >= 0")
+        if self.bscr_classifier_route not in [
+            "global",
+            "mean",
+            "energy_weighted",
+        ]:
+            raise ValueError("Unsupported bscr_classifier_route")
         if self.supa_anchor_mode not in [
             "prev_avg",
             "sent",
@@ -232,9 +313,12 @@ class FedSLAServer(BaseServer):
     # Main aggregation
     # ------------------------------------------------------------------
     def execute(self):
-        if self.supa_route_mode == "bsr":
+        if self.supa_route_mode in {
+            "bsr",
+            "bsr_uniform_peer",
+            "bscr",
+        }:
             return self._execute_bsr()
-
         return self._execute_single()
 
     def _is_bsr_classifier_key(
@@ -471,67 +555,139 @@ class FedSLAServer(BaseServer):
                     )
                 )
 
-                (
-                    routes,
-                    normalized_energy,
-                    direction_similarity,
-                ) = compute_band_routes(
-                    delta_responses,
-                    band_masks,
-                    base_weights,
-                    tau=self.supa_tau,
-                    similarity_mode=(
-                        self.bsr_similarity
-                    ),
-                    direction_weight=(
-                        self.bsr_direction_weight
-                    ),
-                    energy_tau=(
-                        self.bsr_energy_tau
-                    ),
-                    include_sample_weight=(
-                        self.supa_include_sample_weight
-                    ),
-                    mask_self=(
-                        self.supa_mask_self
-                    ),
-                )
+                bscr_diagnostics = {}
 
-                mean_route = routes.mean(
-                    dim=0
-                )
-                fallback_beta = (
-                    self._compute_adaptive_beta(
-                        mean_route
+                if self.supa_route_mode in {
+                    "bsr",
+                    "bsr_uniform_peer",
+                }:
+                    (
+                        routes,
+                        normalized_energy,
+                        direction_similarity,
+                    ) = compute_band_routes(
+                        delta_responses,
+                        band_masks,
+                        base_weights,
+                        tau=self.supa_tau,
+                        similarity_mode=self.bsr_similarity,
+                        direction_weight=self.bsr_direction_weight,
+                        energy_tau=self.bsr_energy_tau,
+                        include_sample_weight=(
+                            self.supa_include_sample_weight
+                        ),
+                        mask_self=self.supa_mask_self,
                     )
-                )
-                (
-                    band_betas,
-                    band_entropy,
-                ) = compute_band_betas(
-                    routes,
-                    beta_max=self.supa_beta,
-                    beta_min=self.supa_min_beta,
-                    band_gate=(
-                        self.bsr_band_gate
-                    ),
-                    conf_threshold=(
-                        self.supa_conf_threshold
-                    ),
-                    fallback_client_beta=(
-                        fallback_beta
-                    ),
-                )
 
-                (
-                    classifier_routes,
-                    classifier_betas,
-                ) = combine_classifier_routes(
-                    routes,
-                    band_betas,
-                    normalized_energy,
-                    self.bsr_classifier_route,
-                )
+                    # Keep the old BSR beta so this is a clean attribution study.
+                    mean_route = routes.mean(dim=0)
+                    fallback_beta = self._compute_adaptive_beta(mean_route)
+                    (
+                        band_betas,
+                        band_entropy,
+                    ) = compute_band_betas(
+                        routes,
+                        beta_max=self.supa_beta,
+                        beta_min=self.supa_min_beta,
+                        band_gate=self.bsr_band_gate,
+                        conf_threshold=self.supa_conf_threshold,
+                        fallback_client_beta=fallback_beta,
+                    )
+
+                    if self.supa_route_mode == "bsr_uniform_peer":
+                        # Preserve each row's self weight; make only peers uniform.
+                        routes = uniformize_peer_routes(routes)
+
+                    (
+                        classifier_routes,
+                        classifier_betas,
+                    ) = combine_classifier_routes(
+                        routes,
+                        band_betas,
+                        normalized_energy,
+                        self.bsr_classifier_route,
+                    )
+
+                else:
+                    # Step 1: remove the cross-client common update direction.
+                    residual_responses, _ = remove_weighted_consensus(
+                        delta_responses,
+                        base_weights,
+                    )
+
+                    # Step 2: maintain client-keyed time-stable fingerprints.
+                    ema_responses = update_ema_by_client(
+                        residual_responses,
+                        active_client_ids,
+                        self.bscr_ema_by_client,
+                        self.bscr_ema_mu,
+                    )
+
+                    # Step 3: construct peer-only mutual-Top-k sparse routes.
+                    warmup_active = (
+                        self.round
+                        < self.supa_start_round
+                        + self.bscr_warmup_rounds
+                    )
+                    (
+                        routes,
+                        band_betas,
+                        bscr_diagnostics,
+                    ) = build_bscr_routing(
+                        ema_responses,
+                        band_masks,
+                        active_client_ids,
+                        self.bscr_neighbor_history,
+                        tau=self.supa_tau,
+                        peer_k=self.bscr_peer_k,
+                        mutual_topk=self.bscr_mutual_topk,
+                        lambda_max=self.bscr_lambda_max,
+                        lambda_floor=self.bscr_lambda_floor,
+                        stability_threshold=self.bscr_stability_threshold,
+                        alpha_min=self.bscr_alpha_min,
+                        alpha_max=self.bscr_alpha_max,
+                        agreement_gate=self.bscr_agreement_gate,
+                        warmup_active=warmup_active,
+                    )
+
+                    normalized_energy = bscr_diagnostics[
+                        "normalized_energy"
+                    ]
+                    direction_similarity = bscr_diagnostics[
+                        "direction_similarity"
+                    ]
+                    # For BSCR this is peer-only entropy.
+                    band_entropy = bscr_diagnostics["peer_entropy"]
+
+                    (
+                        classifier_routes,
+                        classifier_betas,
+                    ) = combine_classifier_routes(
+                        routes,
+                        band_betas,
+                        normalized_energy,
+                        self.bscr_classifier_route,
+                    )
+
+                    # Save the actual route strength used in reconstruction.
+                    bscr_diagnostics["band_lambdas"] = (
+                        band_betas.detach().clone()
+                    )
+                    save_bscr_diagnostics(
+                        result_root=getattr(
+                            self.args,
+                            "result_root",
+                            "./results",
+                        ),
+                        exp_name=getattr(
+                            self.args,
+                            "exp_name",
+                            getattr(self.args, "exp", "bscr"),
+                        ),
+                        round_id=self.round,
+                        client_ids=active_client_ids,
+                        diagnostics=bscr_diagnostics,
+                    )
 
                 self._save_bsr_route_snapshot(
                     active_client_ids=active_client_ids,
@@ -1009,6 +1165,41 @@ class FedSLAServer(BaseServer):
                     )
 
                 self.supa_summary = summary
+                if self.supa_route_mode == "bsr_uniform_peer":
+                    self.supa_summary[
+                        "route_mode_bsr_uniform_peer"
+                    ] = 1.0
+                elif self.supa_route_mode == "bscr":
+                    self.supa_summary["route_mode_bscr"] = 1.0
+                    self.supa_summary["bscr_lambda_mean"] = float(
+                        band_betas.mean().item()
+                    )
+                    self.supa_summary[
+                        "bscr_peer_confidence_mean"
+                    ] = float(
+                        bscr_diagnostics["peer_confidence"].mean().item()
+                    )
+                    self.supa_summary["bscr_stability_mean"] = float(
+                        bscr_diagnostics["stability"].mean().item()
+                    )
+                    self.supa_summary["bscr_agreement_mean"] = float(
+                        bscr_diagnostics["agreement"].mean().item()
+                    )
+                    self.supa_summary[
+                        "bscr_self_retention_mean"
+                    ] = float(
+                        bscr_diagnostics["self_retention"].mean().item()
+                    )
+                    self.supa_summary[
+                        "bscr_effective_neighbors_mean"
+                    ] = float(
+                        bscr_diagnostics[
+                            "effective_neighbors"
+                        ].mean().item()
+                    )
+                    self.supa_summary["bscr_peer_gap_mean"] = float(
+                        bscr_diagnostics["peer_gap"].mean().item()
+                    )
 
         self.global_state = avg_state
         self.global_state_by_client = (

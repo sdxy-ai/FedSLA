@@ -126,8 +126,11 @@ class FGLTrainer:
             exp_name = f"{self.args.fl_algorithm}_{self.args.task}_{dataset_name}"
 
         seed = getattr(self.args, "seed", None)
+
         if seed is not None:
-            exp_name = f"{exp_name}_seed_{seed}"
+            seed_suffix = f"_seed_{seed}"
+            if not str(exp_name).endswith(seed_suffix):
+                exp_name = f"{exp_name}{seed_suffix}"
 
         return os.path.join(result_root, exp_name)
 
