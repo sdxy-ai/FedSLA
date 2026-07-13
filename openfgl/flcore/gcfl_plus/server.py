@@ -41,10 +41,25 @@ class GCFLPlusServer(BaseServer):
             message_pool (dict): Pool for managing messages between the server and clients.
             device (torch.device): Device on which computations will be performed (e.g., CPU or GPU).
         """
-        super(GCFLPlusServer, self).__init__(args, global_data, data_dir, message_pool, device, personalized=True)
-        self.task.load_custom_model(
-            CrossDomainGIN(nhid=self.args.hid_dim, nlayer=self.args.num_layers))
-        self.W = {key: value for key, value in self.task.model.named_parameters()}
+        # GCFL_SERVER_NO_GLOBAL_TASK_V1
+        # GCFL+ is personalized and is evaluated on each client's
+        # local split. The server only maintains shared graph-
+        # convolution parameters, so it must not load glb_train_0.pkl.
+        self.args = args
+        self.message_pool = message_pool
+        self.device = device
+        self.personalized = True
+        self.task = None
+
+        self._shared_model = CrossDomainGIN(
+            nhid=self.args.hid_dim,
+            nlayer=self.args.num_layers,
+        ).to(self.device)
+        self.W = {
+            key: value
+            for key, value in
+            self._shared_model.named_parameters()
+        }
 
         self.cluster_indices = [[i for i in range(args.num_clients)]]
         self.seqs_grads = {i:[] for i in range(args.num_clients)}
@@ -70,10 +85,18 @@ class GCFLPlusServer(BaseServer):
         )
         self.num_clients = args.num_clients
         self.cluster_weights = [[self.W for i in range(self.num_clients)]]
+        # GCFL_SEED_LOG_PATCH_V1
+        cluster_exp_name = str(self.args.exp_name)
+        seed = getattr(self.args, "seed", None)
+        if seed is not None:
+            seed_suffix = f"_seed_{seed}"
+            if not cluster_exp_name.endswith(seed_suffix):
+                cluster_exp_name += seed_suffix
+
         self.cluster_log_path = os.path.join(
-        self.args.result_root,
-        self.args.exp_name,
-        "gcfl_clusters.jsonl",
+            self.args.result_root,
+            cluster_exp_name,
+            "gcfl_clusters.jsonl",
         )
 
         os.makedirs(

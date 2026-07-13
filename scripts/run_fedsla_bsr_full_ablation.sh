@@ -63,7 +63,7 @@ mkdir -p "${LOG_DIR}" "${RESULT_ROOT}"
 
 check_variant() {
     case "$1" in
-        bsr_only|bsr_head|bsr_adapter|bsr_full) ;;
+        bsr_global4|bsr_only|bsr_head|bsr_adapter|bsr_full) ;;
         *)
             echo "[ERROR] Unsupported variant: $1" >&2
             exit 2
@@ -93,6 +93,14 @@ run_one() {
 
     local rank adapter_alpha adapter_reg adapter_epochs global_epochs local_head
     case "${variant}" in
+        bsr_global4)
+        rank=1
+        adapter_alpha=0
+        adapter_reg=0
+        adapter_epochs=0
+        global_epochs=4
+        local_head=0
+        ;;
         bsr_only)
             rank=1
             adapter_alpha=0
@@ -143,6 +151,8 @@ run_one() {
 
     mkdir -p "${out_dir}/bsr_routes"
 
+    BSR_SAVE_ROUTES=1 \
+    BSR_SAVE_ROUTE_EVERY=1 \
     BSR_ROUTE_DIR="${out_dir}/bsr_routes" \
     "${PYTHON_BIN}" run_exp.py \
         --exp "${exp}" \

@@ -43,11 +43,19 @@ class FedSLAServer(BaseServer):
     """
 
     def __init__(self, args, global_data, data_dir, message_pool, device):
-        super().__init__(args, global_data, data_dir, message_pool, device)
+        # FEDSLA_SERVER_NO_GLOBAL_TASK_V1
+        # Strict canonical graph-FL evaluates client models
+        # on client-local splits. The server only aggregates
+        # uploaded state dictionaries and requires no global task.
+        self.args = args
+        self.message_pool = message_pool
+        self.device = device
+        self.personalized = False
+        self.task = None
 
         # Cross-domain graph classification may have client-specific input dims.
         # Do not rely on a server-side model forward.
-        self.task.model = None
+
 
         self.global_state = None
         self.global_state_by_client = {}

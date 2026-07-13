@@ -4,6 +4,7 @@ from openfgl.flcore.fedstar._utils import init_structure_encoding
 from openfgl.flcore.fedstar.gin_dc import serverGIN_dc,DecoupledGIN
 from openfgl.flcore.fedstar.fedstar_config import config
 from torch_geometric.loader import DataLoader
+from types import SimpleNamespace
 
 
 class FedStarServer(BaseServer):
@@ -15,28 +16,36 @@ class FedStarServer(BaseServer):
         message_pool,
         device,
     ):
-        super().__init__(
-            args,
-            global_data,
-            data_dir,
-            message_pool,
-            device,
-            personalized=True,
-        )
+        # FEDSTAR_SERVER_NO_GLOBAL_TASK_V1
+        # FedStar is evaluated with personalized client models.
+        # Its server only stores and aggregates structural
+        # parameters, so no global GraphClsTask is required.
+        self.args = args
+        self.message_pool = message_pool
+        self.device = device
+        self.personalized = True
 
         self.n_rw = int(
-            getattr(args, "fedstar_n_rw", config["n_rw"])
+            getattr(
+                args, "fedstar_n_rw", config["n_rw"]
+            )
         )
         self.n_dg = int(
-            getattr(args, "fedstar_n_dg", config["n_dg"])
+            getattr(
+                args, "fedstar_n_dg", config["n_dg"]
+            )
         )
 
-        self.task.load_custom_model(
-            serverGIN_dc(
-                n_se=self.n_rw + self.n_dg,
-                num_layers=self.args.num_layers,
-                hid_dim=self.args.hid_dim,
-            ).to(self.device)
+        shared_model = serverGIN_dc(
+            n_se=self.n_rw + self.n_dg,
+            num_layers=self.args.num_layers,
+            hid_dim=self.args.hid_dim,
+        ).to(self.device)
+
+        # Preserve the existing self.task.model interface used
+        # by execute() and send_message().
+        self.task = SimpleNamespace(
+            model=shared_model,
         )
 
 
