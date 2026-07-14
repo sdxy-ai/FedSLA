@@ -502,6 +502,59 @@ def parse_args():
         default=0.5,
     )
 
+    # FedSLA-HyTG v1
+    parser.add_argument(
+        "--hytg_mode",
+        type=str,
+        default="cluster_adapter",
+        choices=[
+            "cluster_only",
+            "cluster_adapter",
+        ],
+    )
+    parser.add_argument(
+        "--hytg_seq_length",
+        type=int,
+        default=5,
+    )
+    parser.add_argument(
+        "--hytg_split_start",
+        type=int,
+        default=5,
+    )
+    parser.add_argument(
+        "--hytg_split_dispersion",
+        type=float,
+        default=0.35,
+    )
+    parser.add_argument(
+        "--hytg_min_cluster_size",
+        type=int,
+        default=2,
+    )
+    parser.add_argument(
+        "--hytg_max_clusters",
+        type=int,
+        default=5,
+    )
+    parser.add_argument(
+        "--hytg_standardize",
+        type=int,
+        default=0,
+        choices=[0, 1],
+    )
+    parser.add_argument(
+        "--hytg_signature_layer",
+        type=str,
+        default="conv2",
+    )
+    parser.add_argument(
+        "--hytg_common_init",
+        type=int,
+        default=1,
+        choices=[0, 1],
+    )
+
     return parser.parse_args()
 
 
@@ -601,6 +654,27 @@ def main():
         cli.adapter_warmup_rounds
     )
     args.adapter_gate_metric = cli.adapter_gate_metric
+    # FedSLA-HyTG v1
+    args.hytg_mode = cli.hytg_mode
+    args.hytg_seq_length = cli.hytg_seq_length
+    args.hytg_split_start = cli.hytg_split_start
+    args.hytg_split_dispersion = (
+        cli.hytg_split_dispersion
+    )
+    args.hytg_min_cluster_size = (
+        cli.hytg_min_cluster_size
+    )
+    args.hytg_max_clusters = cli.hytg_max_clusters
+    args.hytg_standardize = bool(
+        cli.hytg_standardize
+    )
+    args.hytg_signature_layer = (
+        cli.hytg_signature_layer
+    )
+    args.hytg_common_init = bool(
+        cli.hytg_common_init
+    )
+
 
 
     # GCFL+
@@ -833,6 +907,21 @@ def main():
         "adapter_gate_metric": args.adapter_gate_metric,
         "supa_route_mode": args.supa_route_mode,
         "supa_anchor_mode": args.supa_anchor_mode,
+        "hytg_mode": args.hytg_mode,
+        "hytg_seq_length": args.hytg_seq_length,
+        "hytg_split_start": args.hytg_split_start,
+        "hytg_split_dispersion": (
+            args.hytg_split_dispersion
+        ),
+        "hytg_min_cluster_size": (
+            args.hytg_min_cluster_size
+        ),
+        "hytg_max_clusters": args.hytg_max_clusters,
+        "hytg_standardize": args.hytg_standardize,
+        "hytg_signature_layer": (
+            args.hytg_signature_layer
+        ),
+        "hytg_common_init": args.hytg_common_init,
     }
     for name, value in fields.items():
         print(f"{name} : {value}")

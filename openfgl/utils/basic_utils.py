@@ -52,6 +52,18 @@ def load_client(args, client_id, data, data_dir, message_pool, device):
     Returns:
         An instance of a client class based on the federated learning algorithm specified.
     """
+    if args.fl_algorithm == "fedsla_hytg":
+        from openfgl.flcore.fedsla_hytg.client import (
+            FedSLAHyTGClient,
+        )
+        return FedSLAHyTGClient(
+            args,
+            client_id,
+            data,
+            data_dir,
+            message_pool,
+            device,
+        )
     if args.fl_algorithm == "isolate":
         from openfgl.flcore.isolate.client import IsolateClient
         return IsolateClient(args, client_id, data, data_dir, message_pool, device)
@@ -148,6 +160,17 @@ def load_server(args, global_data, data_dir, message_pool, device):
     Returns:
         An instance of a server class based on the federated learning algorithm specified.
     """
+    if args.fl_algorithm == "fedsla_hytg":
+        from openfgl.flcore.fedsla_hytg.server import (
+            FedSLAHyTGServer,
+        )
+        return FedSLAHyTGServer(
+            args,
+            global_data,
+            data_dir,
+            message_pool,
+            device,
+        )
     if args.fl_algorithm == "isolate":
         from openfgl.flcore.isolate.server import IsolateServer
         return IsolateServer(args, global_data, data_dir, message_pool, device)

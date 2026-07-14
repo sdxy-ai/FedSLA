@@ -1,0 +1,139 @@
+from __future__ import annotations
+
+from typing import Dict
+
+import torch
+
+from openfgl.flcore.fedsla.client import FedSLAClient
+from openfgl.flcore.fedsla_hytg.utils import (
+    clone_state,
+    relative_update_norm,
+    spectral_update_signature,
+)
+
+
+class FedSLAHyTGClient(FedSLAClient):
+    """HyTG client with a cluster-shared Chebyshev state and private adapter."""
+
+    def __init__(
+        self,
+        args,
+        client_id,
+        data,
+        data_dir,
+        message_pool,
+        device,
+    ):
+        super().__init__(
+            args,
+            client_id,
+            data,
+            data_dir,
+            message_pool,
+            device,
+        )
+        self.personalized = True
+        self.hytg_signature_layer = str(
+            getattr(args, "hytg_signature_layer", "conv2")
+        ).strip().lower()
+        self.hytg_common_init = bool(
+            getattr(args, "hytg_common_init", True)
+        )
+        self.hytg_mode = str(
+            getattr(args, "hytg_mode", "cluster_adapter")
+        ).strip().lower()
+
+        if self.hytg_common_init:
+            self._reset_common_initialization()
+
+        self._hytg_received_state: Dict[str, torch.Tensor] = {}
+        self._hytg_signature = torch.empty(
+            0,
+            dtype=torch.float32,
+        )
+        self._hytg_update_norm = 0.0
+
+    def _reset_common_initialization(self):
+        seed = int(getattr(self.args, "seed", 0)) + 73191
+        cuda_devices = []
+        if self.device.type == "cuda":
+            cuda_devices = [
+                int(
+                    self.device.index
+                    if self.device.index is not None
+                    else 0
+                )
+            ]
+
+        with torch.random.fork_rng(devices=cuda_devices):
+            torch.manual_seed(seed)
+            if torch.cuda.is_available():
+                torch.cuda.manual_seed_all(seed)
+
+            for module in self.task.model.modules():
+                if module is self.task.model:
+                    continue
+                reset = getattr(module, "reset_parameters", None)
+                if callable(reset):
+                    reset()
+
+        self._set_adapter_scale(
+            0.0 if self.safe_adapter else 1.0
+        )
+
+    def _shared_state(self) -> Dict[str, torch.Tensor]:
+        if not hasattr(
+            self.task.model,
+            "global_state_dict",
+        ):
+            raise RuntimeError(
+                "FedSLA-HyTG requires global_state_dict()"
+            )
+        return clone_state(
+            self.task.model.global_state_dict()
+        )
+
+    def execute(self):
+        # Load the client-specific cluster state before recording the
+        # local update. The inherited execute() performs the same load
+        # again, which is idempotent and leaves private A/B untouched.
+        self._load_server_global_state_if_needed()
+        self._hytg_received_state = self._shared_state()
+
+        super().execute()
+
+        current_state = self._shared_state()
+        self._hytg_update_norm = relative_update_norm(
+            current_state,
+            self._hytg_received_state,
+        )
+        self._hytg_signature = spectral_update_signature(
+            current_state,
+            self._hytg_received_state,
+            layer_token=self.hytg_signature_layer,
+        )
+
+    def send_message(self):
+        super().send_message()
+        message = self.message_pool[
+            f"client_{self.client_id}"
+        ]
+
+        signature = self._hytg_signature.detach().float().cpu()
+        message.update(
+            {
+                "hytg_signature": signature,
+                "hytg_signature_dim": int(
+                    signature.numel()
+                ),
+                "hytg_update_norm": float(
+                    self._hytg_update_norm
+                ),
+                "hytg_mode": self.hytg_mode,
+            }
+        )
+        message["num_upload_params"] = int(
+            message.get("num_upload_params", 0)
+            + signature.numel()
+            + 1
+        )
