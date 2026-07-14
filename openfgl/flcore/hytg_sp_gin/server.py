@@ -1,26 +1,32 @@
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
-from typing import Dict, List, Optional, Sequence, Tuple
+from typing import (
+    Dict,
+    List,
+    Sequence,
+    Tuple,
+)
 
 import numpy as np
 import torch
 
 from openfgl.flcore.base import BaseServer
+from openfgl.flcore.gcfl_plus.models import (
+    CrossDomainGIN,
+)
 from openfgl.flcore.hytg_sp_gin.utils import (
     TensorState,
     clone_state,
-    constrained_spectral_split,
-    flatten_state_delta,
-    pairwise_dtw,
-    update_dispersion,
+    normalized_weights,
     weighted_average_states,
 )
 
 
 class HyTGSPGINServer(BaseServer):
-    """Temporal spectral clustering server for the GIN backbone."""
+    """Single-global-backbone server for graph spectral readout v2.0."""
 
     def __init__(
         self,
@@ -43,83 +49,38 @@ class HyTGSPGINServer(BaseServer):
         )
         self.round = 0
 
-        self.global_state: Optional[
-            TensorState
-        ] = None
-        self.state_by_client: Dict[
-            int,
-            TensorState,
-        ] = {}
-        self.last_sent_state_by_client: Dict[
-            int,
-            TensorState,
-        ] = {}
+        bootstrap_model = CrossDomainGIN(
+            nhid=int(self.args.hid_dim),
+            nlayer=int(self.args.num_layers),
+        ).to(self.device)
 
-        self.cluster_indices: List[
-            List[int]
-        ] = [
-            list(
-                range(self.num_clients)
-            )
-        ]
-        self.signature_history: Dict[
-            int,
-            List[torch.Tensor],
-        ] = {
-            client_id: []
-            for client_id
-            in range(self.num_clients)
+        self.global_state: TensorState = {
+            name: parameter.detach().clone()
+            for name, parameter
+            in bootstrap_model.named_parameters()
         }
 
-        self.seq_length = int(
-            getattr(
-                args,
-                "hytg_seq_length",
-                5,
+        if not self.global_state:
+            raise RuntimeError(
+                "CrossDomainGIN produced an empty "
+                "shared state"
             )
-        )
-        self.split_start = int(
-            getattr(
-                args,
-                "hytg_split_start",
-                5,
+        if not all(
+            name.startswith("graph_convs.")
+            for name in self.global_state
+        ):
+            raise RuntimeError(
+                "Server shared state contains "
+                "non-graph-convolution keys"
             )
+
+        self.shared_parameter_names = tuple(
+            self.global_state.keys()
         )
-        self.split_dispersion = float(
-            getattr(
-                args,
-                "hytg_split_dispersion",
-                0.35,
-            )
-        )
-        self.split_gain_min = float(
-            getattr(
-                args,
-                "hytg_split_gain_min",
-                0.10,
-            )
-        )
-        self.min_cluster_size = int(
-            getattr(
-                args,
-                "hytg_min_cluster_size",
-                2,
-            )
-        )
-        self.max_clusters = int(
-            getattr(
-                args,
-                "hytg_max_clusters",
-                2,
-            )
-        )
-        self.standardize = bool(
-            getattr(
-                args,
-                "hytg_standardize",
-                False,
-            )
-        )
+        self.cluster_indices = [
+            list(range(self.num_clients))
+        ]
+
         self.agg_weight = str(
             getattr(
                 args,
@@ -127,73 +88,105 @@ class HyTGSPGINServer(BaseServer):
                 "sample",
             )
         ).strip().lower()
+        self.sp_k = int(
+            getattr(args, "sp_k", 7)
+        )
+
+        self.gamma_max = float(
+            os.environ.get(
+                "SPECTRAL_GAMMA_MAX",
+                getattr(
+                    args,
+                    "spectral_gamma_max",
+                    0.2,
+                ),
+            )
+        )
+        self.gate_tau = float(
+            os.environ.get(
+                "SPECTRAL_GATE_TAU",
+                getattr(
+                    args,
+                    "spectral_gate_tau",
+                    1.0,
+                ),
+            )
+        )
+        self.gate_eps = float(
+            os.environ.get(
+                "SPECTRAL_GATE_EPS",
+                getattr(
+                    args,
+                    "spectral_gate_eps",
+                    1e-12,
+                ),
+            )
+        )
+        self.gate_start_round = int(
+            os.environ.get(
+                "SPECTRAL_GATE_START_ROUND",
+                getattr(
+                    args,
+                    "spectral_gate_start_round",
+                    1,
+                ),
+            )
+        )
+        self.gate_min_scale = float(
+            os.environ.get(
+                "SPECTRAL_GATE_MIN_SCALE",
+                getattr(
+                    args,
+                    "spectral_gate_min_scale",
+                    1e-8,
+                ),
+            )
+        )
 
         self._validate_config()
 
-        self._split_diagnostics = {
-            "hytg_split_candidate_count": 0.0,
-            "hytg_split_rejected_count": 0.0,
-            "hytg_split_gain_mean": 0.0,
-            "hytg_split_gain_min_required": float(
-                self.split_gain_min
-            ),
+        self.spectral_gamma_cap_by_client: Dict[
+            int, float
+        ] = {
+            client_id: 0.0
+            for client_id in range(
+                self.num_clients
+            )
         }
+        self.spectral_distance_by_client: Dict[
+            int, float
+        ] = {
+            client_id: 0.0
+            for client_id in range(
+                self.num_clients
+            )
+        }
+        self.spectral_normalized_drift_by_client: Dict[
+            int, float
+        ] = {
+            client_id: 0.0
+            for client_id in range(
+                self.num_clients
+            )
+        }
+
+        self.spectral_gate_scale = 0.0
+        self.spectral_center = torch.zeros(
+            self.sp_k,
+            dtype=torch.float32,
+        )
+
         self.hytg_summary = (
             self._empty_summary()
         )
-        self.rejected_splits: List[
-            dict
-        ] = []
         self._result_dir = (
             self._build_result_dir()
         )
 
-    def _validate_config(
-        self,
-    ) -> None:
+    def _validate_config(self) -> None:
         if self.num_clients < 1:
             raise ValueError(
                 "num_clients must be positive"
-            )
-        if self.seq_length < 2:
-            raise ValueError(
-                "hytg_seq_length must be >= 2"
-            )
-        if self.split_start < 0:
-            raise ValueError(
-                "hytg_split_start must be "
-                "non-negative"
-            )
-        if not (
-            0.0
-            <= self.split_dispersion
-            <= 1.0
-        ):
-            raise ValueError(
-                "hytg_split_dispersion must "
-                "be in [0,1]"
-            )
-        if not (
-            0.0
-            <= self.split_gain_min
-            <= 1.0
-        ):
-            raise ValueError(
-                "hytg_split_gain_min must "
-                "be in [0,1]"
-            )
-        if self.min_cluster_size < 1:
-            raise ValueError(
-                "hytg_min_cluster_size must "
-                "be positive"
-            )
-        if not (
-            1
-            <= self.max_clusters
-            <= self.num_clients
-        ):
-            raise ValueError(
-                "Invalid hytg_max_clusters"
             )
         if self.agg_weight not in {
             "sample",
@@ -203,10 +196,37 @@ class HyTGSPGINServer(BaseServer):
                 "agg_weight must be sample "
                 "or uniform"
             )
+        if self.sp_k < 2:
+            raise ValueError(
+                "sp_k must be at least 2"
+            )
+        if not 0.0 <= self.gamma_max <= 1.0:
+            raise ValueError(
+                "SPECTRAL_GAMMA_MAX "
+                "must be in [0,1]"
+            )
+        if self.gate_tau <= 0.0:
+            raise ValueError(
+                "SPECTRAL_GATE_TAU "
+                "must be positive"
+            )
+        if self.gate_eps <= 0.0:
+            raise ValueError(
+                "SPECTRAL_GATE_EPS "
+                "must be positive"
+            )
+        if self.gate_start_round < 0:
+            raise ValueError(
+                "SPECTRAL_GATE_START_ROUND "
+                "must be non-negative"
+            )
+        if self.gate_min_scale < 0.0:
+            raise ValueError(
+                "SPECTRAL_GATE_MIN_SCALE "
+                "must be non-negative"
+            )
 
-    def _build_result_dir(
-        self,
-    ) -> Path:
+    def _build_result_dir(self) -> Path:
         root = Path(
             getattr(
                 self.args,
@@ -229,6 +249,7 @@ class HyTGSPGINServer(BaseServer):
 
         if seed is not None:
             suffix = f"_seed_{seed}"
+
             if not name.endswith(suffix):
                 name = f"{name}{suffix}"
 
@@ -237,71 +258,72 @@ class HyTGSPGINServer(BaseServer):
     def _empty_summary(
         self,
     ) -> Dict[str, float]:
-        size = float(
-            self.num_clients
-        )
-
         return {
             "hytg_cluster_count": 1.0,
             "hytg_split_events": 0.0,
-            "hytg_mean_cluster_size": size,
-            "hytg_min_cluster_size": size,
-            "hytg_max_cluster_size": size,
-            "hytg_dispersion_mean": 0.0,
-            "hytg_dispersion_max": 0.0,
-            "hytg_update_norm_mean": 0.0,
-            "hytg_update_norm_max": 0.0,
-            "hytg_signature_dim": 0.0,
+            "hytg_mean_cluster_size": float(
+                self.num_clients
+            ),
+            "hytg_min_cluster_size": float(
+                self.num_clients
+            ),
+            "hytg_max_cluster_size": float(
+                self.num_clients
+            ),
+            "hytg_signature_dim": float(
+                self.sp_k
+            ),
             "hytg_signature_norm_mean": 0.0,
             "hytg_signature_norm_max": 0.0,
-            "hytg_split_candidate_count": 0.0,
-            "hytg_split_rejected_count": 0.0,
-            "hytg_split_gain_mean": 0.0,
-            "hytg_split_gain_min_required": float(
-                self.split_gain_min
-            ),
+            "hytg_update_norm_mean": 0.0,
+            "hytg_update_norm_max": 0.0,
+            "spectral_gamma_applied_mean": 0.0,
+            "spectral_gamma_applied_max": 0.0,
+            "spectral_gamma_cap_mean": 0.0,
+            "spectral_gamma_cap_max": 0.0,
+            "spectral_acceptance_rate": 0.0,
+            "spectral_val_macro_f1_gain_mean": 0.0,
+            "spectral_val_macro_f1_gain_min": 0.0,
+            "spectral_val_loss_gain_mean": 0.0,
+            "spectral_val_loss_gain_min": 0.0,
+            "spectral_f1_gain_ema_mean": 0.0,
+            "spectral_loss_gain_ema_mean": 0.0,
+            "spectral_parameter_count_mean": 0.0,
+            "spectral_parameter_norm_mean": 0.0,
+            "spectral_response_norm_mean": 0.0,
+            "spectral_distance_mean": 0.0,
+            "spectral_distance_max": 0.0,
+            "spectral_gate_scale": 0.0,
             "sp_entropy_before_mean": 0.0,
             "sp_entropy_after_mean": 0.0,
             "sp_entropy_delta_mean": 0.0,
+            # Compatibility aliases.
+            "adapter_gate_applied_mean": 0.0,
+            "adapter_gate_applied_max": 0.0,
+            "adapter_candidate_gate_mean": 0.0,
+            "adapter_acceptance_rate": 0.0,
+            "adapter_val_relative_gain_mean": 0.0,
+            "adapter_val_relative_gain_min": 0.0,
+            "adapter_parameter_count_mean": 0.0,
+            "adapter_parameter_norm_mean": 0.0,
+            "adapter_params_avg": 0.0,
+            "adapter_params_total": 0.0,
         }
 
-    def send_message(
-        self,
-    ) -> None:
+    def send_message(self) -> None:
         sampled = [
             int(value)
-            for value
-            in self.message_pool.get(
+            for value in self.message_pool.get(
                 "sampled_clients",
                 [],
             )
         ]
 
-        if self.state_by_client:
-            mapping = {
-                client_id: clone_state(
-                    self.state_by_client[
-                        client_id
-                    ]
-                )
-                for client_id in sampled
-                if client_id
-                in self.state_by_client
-            }
-        elif self.global_state is not None:
-            mapping = {
-                client_id: clone_state(
-                    self.global_state
-                )
-                for client_id in sampled
-            }
-        else:
-            mapping = {}
-
-        self.last_sent_state_by_client = {
-            client_id: clone_state(state)
-            for client_id, state
-            in mapping.items()
+        mapping = {
+            client_id: clone_state(
+                self.global_state
+            )
+            for client_id in sampled
         }
 
         state_count = int(
@@ -314,18 +336,12 @@ class HyTGSPGINServer(BaseServer):
 
         self.message_pool["server"] = {
             "round": int(self.round),
-            "global_state": (
-                {}
-                if self.global_state is None
-                else clone_state(
-                    self.global_state
-                )
+            "global_state": clone_state(
+                self.global_state
             ),
             "global_state_by_client": mapping,
             "cluster_indices": [
-                list(cluster)
-                for cluster
-                in self.cluster_indices
+                list(range(self.num_clients))
             ],
             "hytg_summary": dict(
                 self.hytg_summary
@@ -337,21 +353,71 @@ class HyTGSPGINServer(BaseServer):
             "probe": (
                 "parameter_free_chebyshev"
             ),
+            "shared_scope": (
+                "graph_convs_only"
+            ),
+            "personalization_scope": (
+                "decoupled_private_graph_multiscale_"
+                "lowrank_spectral_readout"
+            ),
+            "aggregation_mode": (
+                "single_global_backbone_"
+                "private_graph_spectral_readout"
+            ),
+            "spectral_gamma_cap_by_client": {
+                int(key): float(value)
+                for key, value in (
+                    self
+                    .spectral_gamma_cap_by_client
+                    .items()
+                )
+            },
+            "spectral_distance_by_client": {
+                int(key): float(value)
+                for key, value in (
+                    self
+                    .spectral_distance_by_client
+                    .items()
+                )
+            },
+            "spectral_normalized_drift_by_client": {
+                int(key): float(value)
+                for key, value in (
+                    self
+                    .spectral_normalized_drift_by_client
+                    .items()
+                )
+            },
+            "spectral_gate_scale": float(
+                self.spectral_gate_scale
+            ),
+            "spectral_gamma_max": float(
+                self.gamma_max
+            ),
+            "spectral_gate_tau": float(
+                self.gate_tau
+            ),
+            "spectral_center": (
+                self.spectral_center
+                .detach()
+                .clone()
+            ),
+            "shared_parameter_names": list(
+                self.shared_parameter_names
+            ),
             "num_download_params": int(
                 state_count
+                + len(sampled) * 3
+                + self.sp_k
             ),
         }
 
     def _collect_messages(
         self,
-    ) -> Tuple[
-        List[int],
-        Dict[int, dict],
-    ]:
+    ) -> Tuple[List[int], Dict[int, dict]]:
         sampled = [
             int(value)
-            for value
-            in self.message_pool.get(
+            for value in self.message_pool.get(
                 "sampled_clients",
                 [],
             )
@@ -361,14 +427,14 @@ class HyTGSPGINServer(BaseServer):
             range(self.num_clients)
         ):
             raise RuntimeError(
-                "HyTG-SP-GIN requires full "
-                "client participation"
+                "HyTG-SP-GIN v2.0 requires "
+                "full client participation"
             )
 
-        messages: Dict[
-            int,
-            dict,
-        ] = {}
+        messages: Dict[int, dict] = {}
+        expected_keys = set(
+            self.shared_parameter_names
+        )
 
         for client_id in sampled:
             message = self.message_pool.get(
@@ -379,6 +445,12 @@ class HyTGSPGINServer(BaseServer):
                 "global_state",
                 {},
             )
+            signature = torch.as_tensor(
+                message.get(
+                    "hytg_signature"
+                ),
+                dtype=torch.float32,
+            ).reshape(-1)
             sample_count = int(
                 message.get(
                     "num_samples",
@@ -388,8 +460,28 @@ class HyTGSPGINServer(BaseServer):
 
             if not state:
                 raise RuntimeError(
-                    "Missing GIN state from "
+                    "Missing trained shared state "
+                    f"from client {client_id}"
+                )
+            if set(state) != expected_keys:
+                raise RuntimeError(
+                    "Client shared-state keys "
+                    "differ from server keys for "
                     f"client {client_id}"
+                )
+            if signature.numel() != self.sp_k:
+                raise RuntimeError(
+                    "Unexpected spectral signature "
+                    "dimension from client "
+                    f"{client_id}: "
+                    f"{signature.numel()}"
+                )
+            if not torch.isfinite(
+                signature
+            ).all():
+                raise RuntimeError(
+                    "Non-finite spectral signature "
+                    f"from client {client_id}"
                 )
             if sample_count <= 0:
                 raise RuntimeError(
@@ -397,426 +489,135 @@ class HyTGSPGINServer(BaseServer):
                     f"client {client_id}"
                 )
 
-            messages[
-                client_id
-            ] = message
+            messages[client_id] = message
 
         return sampled, messages
 
-    def _append_signatures(
+    def _compute_next_caps(
         self,
+        sampled: Sequence[int],
         messages: Dict[int, dict],
     ) -> Tuple[
-        int,
-        List[float],
+        torch.Tensor,
+        Dict[int, float],
+        Dict[int, float],
+        Dict[int, float],
+        float,
     ]:
-        signature_dim = 0
-        norms: List[float] = []
-
-        for client_id, message in (
-            messages.items()
-        ):
-            signature = torch.as_tensor(
-                message.get(
+        signatures = [
+            torch.as_tensor(
+                messages[client_id][
                     "hytg_signature"
-                ),
+                ],
                 dtype=torch.float32,
             ).detach().cpu().reshape(-1)
-
-            if signature.numel() == 0:
-                raise RuntimeError(
-                    "Empty spectral fingerprint "
-                    f"from client {client_id}"
-                )
-            if not torch.isfinite(
-                signature
-            ).all():
-                raise RuntimeError(
-                    "Non-finite fingerprint from "
-                    f"client {client_id}"
-                )
-
-            history = self.signature_history[
-                client_id
-            ]
-            history.append(signature)
-            self.signature_history[
-                client_id
-            ] = history[
-                -self.seq_length:
-            ]
-
-            signature_dim = max(
-                signature_dim,
-                int(signature.numel()),
-            )
-            norms.append(
-                float(
-                    torch.linalg.vector_norm(
-                        signature
-                    ).item()
-                )
-            )
-
-        dimensions = {
-            int(
-                message.get(
-                    "hytg_signature_dim",
-                    0,
-                )
-            )
-            for message
-            in messages.values()
-        }
-        if len(dimensions) != 1:
-            raise RuntimeError(
-                "Fingerprint dimensions differ "
-                "across clients"
-            )
-
-        return signature_dim, norms
-
-    def _cluster_deltas(
-        self,
-        cluster: Sequence[int],
-        messages: Dict[int, dict],
-    ) -> Tuple[
-        List[torch.Tensor],
-        List[int],
-    ]:
-        deltas: List[
-            torch.Tensor
-        ] = []
-        counts: List[int] = []
-
-        for client_id in cluster:
-            client_id = int(client_id)
-            state = messages[
-                client_id
-            ]["global_state"]
-            reference = (
-                self.last_sent_state_by_client.get(
-                    client_id
-                )
-            )
-
-            delta = flatten_state_delta(
-                state,
-                reference,
-            )
-            if delta.numel() == 0:
-                continue
-            if not torch.isfinite(
-                delta
-            ).all():
-                raise RuntimeError(
-                    "Non-finite client update"
-                )
-
-            deltas.append(delta)
-            counts.append(
-                int(
-                    messages[
-                        client_id
-                    ]["num_samples"]
-                )
-            )
-
-        return deltas, counts
-
-    def _can_split(
-        self,
-        cluster: Sequence[int],
-    ) -> bool:
-        return (
-            self.round
-            >= self.split_start
-            and len(cluster)
-            >= 2 * self.min_cluster_size
-            and all(
-                len(
-                    self.signature_history[
-                        int(client_id)
-                    ]
-                )
-                >= self.seq_length
-                for client_id in cluster
-            )
-        )
-
-    def _validate_partition(
-        self,
-        clusters: Sequence[
-            Sequence[int]
-        ],
-    ) -> None:
-        flattened = [
-            int(client_id)
-            for cluster in clusters
-            for client_id in cluster
+            for client_id in sampled
         ]
-
-        if sorted(flattened) != list(
-            range(self.num_clients)
-        ):
-            raise RuntimeError(
-                "Client partition lost or "
-                "duplicated clients"
+        counts = [
+            int(
+                messages[client_id][
+                    "num_samples"
+                ]
             )
-
-    def _split_clusters(
-        self,
-        messages: Dict[int, dict],
-    ) -> Tuple[
-        List[dict],
-        List[float],
-    ]:
-        available = max(
-            0,
-            self.max_clusters
-            - len(self.cluster_indices),
+            for client_id in sampled
+        ]
+        weights = normalized_weights(
+            counts,
+            self.agg_weight,
         )
-        updated: List[
-            List[int]
-        ] = []
-        events: List[dict] = []
-        dispersions: List[
-            float
-        ] = []
-        accepted_gains: List[
-            float
-        ] = []
-        rejected: List[dict] = []
-        candidate_count = 0
 
-        for cluster in self.cluster_indices:
-            cluster = sorted(
-                int(value)
-                for value in cluster
-            )
-            deltas, counts = (
-                self._cluster_deltas(
-                    cluster,
-                    messages,
-                )
-            )
-            parent_dispersion = float(
-                update_dispersion(
-                    deltas,
-                    counts,
-                )
-            )
-            dispersions.append(
-                parent_dispersion
+        center = torch.zeros_like(
+            signatures[0]
+        )
+
+        for weight, signature in zip(
+            weights,
+            signatures,
+        ):
+            center.add_(
+                signature,
+                alpha=float(weight),
             )
 
-            partition = None
-            if (
-                available > 0
-                and self._can_split(
-                    cluster
+        distances = {
+            int(client_id): float(
+                torch.linalg.vector_norm(
+                    signature - center
+                ).item()
+            )
+            for client_id, signature
+            in zip(sampled, signatures)
+        }
+
+        scale = float(
+            np.sqrt(
+                sum(
+                    float(weight)
+                    * distances[int(client_id)]
+                    ** 2
+                    for weight, client_id
+                    in zip(weights, sampled)
                 )
-                and parent_dispersion
-                >= self.split_dispersion
-            ):
-                distances = pairwise_dtw(
-                    cluster,
-                    self.signature_history,
-                    sequence_length=(
-                        self.seq_length
-                    ),
-                    standardize=(
-                        self.standardize
-                    ),
+            )
+        )
+
+        next_round = int(self.round) + 1
+        enabled = bool(
+            next_round >= self.gate_start_round
+            and scale >= self.gate_min_scale
+            and self.gamma_max > 0.0
+        )
+
+        normalized: Dict[int, float] = {}
+        caps: Dict[int, float] = {}
+
+        for client_id in sampled:
+            distance = distances[
+                int(client_id)
+            ]
+
+            if not enabled:
+                normalized_value = 0.0
+                cap = 0.0
+            else:
+                normalized_value = float(
+                    distance
+                    / (
+                        scale
+                        + self.gate_eps
+                    )
                 )
-                partition = (
-                    constrained_spectral_split(
-                        cluster,
-                        distances,
-                        min_cluster_size=(
-                            self.min_cluster_size
+                cap_fraction = float(
+                    min(
+                        1.0,
+                        max(
+                            0.0,
+                            normalized_value
+                            / self.gate_tau,
                         ),
                     )
                 )
-
-            if partition is None:
-                updated.append(cluster)
-                continue
-
-            candidate_count += 1
-            first, second = partition
-            child_dispersions = []
-            child_weights = []
-
-            for child in [
-                first,
-                second,
-            ]:
-                child_deltas, child_counts = (
-                    self._cluster_deltas(
-                        child,
-                        messages,
-                    )
-                )
-                child_dispersions.append(
-                    float(
-                        update_dispersion(
-                            child_deltas,
-                            child_counts,
-                        )
-                    )
-                )
-                child_weights.append(
-                    float(
-                        sum(
-                            int(
-                                messages[
-                                    int(client_id)
-                                ]["num_samples"]
-                            )
-                            for client_id
-                            in child
-                        )
-                    )
+                cap = float(
+                    self.gamma_max
+                    * cap_fraction
                 )
 
-            total_weight = float(
-                sum(child_weights)
-            )
-            if total_weight <= 0.0:
-                child_average = (
-                    parent_dispersion
-                )
-            else:
-                child_average = float(
-                    sum(
-                        weight * dispersion
-                        for weight, dispersion
-                        in zip(
-                            child_weights,
-                            child_dispersions,
-                        )
-                    )
-                    / total_weight
-                )
+            normalized[
+                int(client_id)
+            ] = normalized_value
+            caps[int(client_id)] = cap
 
-            gain = float(
-                (
-                    parent_dispersion
-                    - child_average
-                )
-                / max(
-                    parent_dispersion,
-                    1e-12,
-                )
-            )
-
-            event = {
-                "parent": cluster,
-                "first": first,
-                "second": second,
-                "dispersion": (
-                    parent_dispersion
-                ),
-                "child_dispersions": (
-                    child_dispersions
-                ),
-                "weighted_child_dispersion": (
-                    child_average
-                ),
-                "split_gain": gain,
-                "required_gain": float(
-                    self.split_gain_min
-                ),
-            }
-
-            if gain < self.split_gain_min:
-                rejected.append(event)
-                updated.append(cluster)
-
-                for client_id in cluster:
-                    self.signature_history[
-                        client_id
-                    ] = []
-                continue
-
-            updated.extend(
-                [first, second]
-            )
-            events.append(event)
-            accepted_gains.append(gain)
-            available -= 1
-
-            for client_id in cluster:
-                self.signature_history[
-                    client_id
-                ] = []
-
-        self._validate_partition(updated)
-        self.cluster_indices = updated
-        self.rejected_splits = rejected
-        self._split_diagnostics = {
-            "hytg_split_candidate_count": float(
-                candidate_count
-            ),
-            "hytg_split_rejected_count": float(
-                len(rejected)
-            ),
-            "hytg_split_gain_mean": float(
-                np.mean(accepted_gains)
-                if accepted_gains
-                else 0.0
-            ),
-            "hytg_split_gain_min_required": float(
-                self.split_gain_min
-            ),
-        }
-
-        return events, dispersions
-
-    def _aggregate_clusters(
-        self,
-        messages: Dict[int, dict],
-    ) -> Dict[int, TensorState]:
-        output: Dict[
-            int,
-            TensorState,
-        ] = {}
-
-        for cluster in self.cluster_indices:
-            states = [
-                messages[
-                    int(client_id)
-                ]["global_state"]
-                for client_id in cluster
-            ]
-            counts = [
-                int(
-                    messages[
-                        int(client_id)
-                    ]["num_samples"]
-                )
-                for client_id in cluster
-            ]
-            average = weighted_average_states(
-                states,
-                counts,
-                mode=self.agg_weight,
-            )
-
-            for client_id in cluster:
-                output[
-                    int(client_id)
-                ] = clone_state(
-                    average
-                )
-
-        return output
+        return (
+            center,
+            caps,
+            distances,
+            normalized,
+            scale,
+        )
 
     def _write_snapshot(
         self,
-        split_events: Sequence[dict],
-        dispersions: Sequence[float],
+        sampled: Sequence[int],
         messages: Dict[int, dict],
     ) -> None:
         self._result_dir.mkdir(
@@ -827,72 +628,221 @@ class HyTGSPGINServer(BaseServer):
         record = {
             "round": int(self.round),
             "cluster_indices": [
-                list(cluster)
-                for cluster
-                in self.cluster_indices
+                list(range(self.num_clients))
             ],
-            "split_events": list(
-                split_events
+            "split_events": [],
+            "rejected_splits": [],
+            "aggregation_mode": (
+                "single_global_backbone_"
+                "private_graph_spectral_readout"
             ),
-            "rejected_splits": list(
-                self.rejected_splits
+            "spectral_center": (
+                self.spectral_center.tolist()
             ),
-            "dispersions": [
-                float(value)
-                for value in dispersions
-            ],
-            "probe": {
-                "type": (
-                    "parameter_free_chebyshev"
-                ),
-                "backbone": "gin",
-                "sp_k": int(
-                    next(
-                        iter(messages.values())
-                    ).get(
-                        "sp_k",
-                        0,
-                    )
-                ),
-            },
-            "client_probe_diagnostics": [
+            "spectral_gate_scale": float(
+                self.spectral_gate_scale
+            ),
+            "spectral_readouts": [
                 {
                     "client_id": int(
                         client_id
                     ),
-                    "signature_norm": float(
-                        torch.linalg.vector_norm(
-                            torch.as_tensor(
-                                message[
-                                    "hytg_signature"
-                                ],
-                                dtype=torch.float32,
-                            )
-                        ).item()
-                    ),
-                    "entropy_before": float(
-                        message.get(
-                            "sp_entropy_before",
+                    "gamma_cap": float(
+                        messages[client_id].get(
+                            "spectral_gamma_cap",
                             0.0,
                         )
                     ),
-                    "entropy_after": float(
-                        message.get(
-                            "sp_entropy_after",
+                    "selected_gamma": float(
+                        messages[client_id].get(
+                            "spectral_selected_gamma",
                             0.0,
                         )
                     ),
-                    "graph_count": int(
-                        message.get(
-                            "sp_graph_count",
+                    "accepted": int(
+                        messages[client_id].get(
+                            "spectral_accepted",
                             0,
                         )
                     ),
+                    "accept_reason": str(
+                        messages[client_id].get(
+                            "spectral_accept_reason",
+                            "",
+                        )
+                    ),
+                    "val_base_loss": float(
+                        messages[client_id].get(
+                            "spectral_val_base_loss",
+                            0.0,
+                        )
+                    ),
+                    "val_best_loss": float(
+                        messages[client_id].get(
+                            "spectral_val_best_loss",
+                            0.0,
+                        )
+                    ),
+                    "val_loss_relative_gain": float(
+                        messages[client_id].get(
+                            "spectral_val_loss_relative_gain",
+                            0.0,
+                        )
+                    ),
+                    "val_base_macro_f1": float(
+                        messages[client_id].get(
+                            "spectral_val_base_macro_f1",
+                            0.0,
+                        )
+                    ),
+                    "val_best_macro_f1": float(
+                        messages[client_id].get(
+                            "spectral_val_best_macro_f1",
+                            0.0,
+                        )
+                    ),
+                    "val_macro_f1_gain": float(
+                        messages[client_id].get(
+                            "spectral_val_macro_f1_gain",
+                            0.0,
+                        )
+                    ),
+                    "f1_gain_ema": float(
+                        messages[client_id].get(
+                            "spectral_f1_gain_ema",
+                            0.0,
+                        )
+                    ),
+                    "loss_gain_ema": float(
+                        messages[client_id].get(
+                            "spectral_loss_gain_ema",
+                            0.0,
+                        )
+                    ),
+                    "train_loss_mean": float(
+                        messages[client_id].get(
+                            "spectral_train_loss_mean",
+                            0.0,
+                        )
+                    ),
+                    "train_batches": int(
+                        messages[client_id].get(
+                            "spectral_train_batches",
+                            0,
+                        )
+                    ),
+                    "next_gamma_cap": float(
+                        self
+                        .spectral_gamma_cap_by_client[
+                            client_id
+                        ]
+                    ),
+                    "spectral_distance": float(
+                        self
+                        .spectral_distance_by_client[
+                            client_id
+                        ]
+                    ),
+                    "normalized_drift": float(
+                        self
+                        .spectral_normalized_drift_by_client[
+                            client_id
+                        ]
+                    ),
+                    "parameter_count": int(
+                        messages[client_id].get(
+                            "spectral_parameter_count",
+                            0,
+                        )
+                    ),
+                    "parameter_norm": float(
+                        messages[client_id].get(
+                            "spectral_parameter_norm",
+                            0.0,
+                        )
+                    ),
+                    "response_norm": float(
+                        messages[client_id].get(
+                            "spectral_response_norm",
+                            0.0,
+                        )
+                    ),
+                    "order_response_norms": list(
+                        messages[client_id].get(
+                            "spectral_order_response_norms",
+                            [],
+                        )
+                    ),
+                    "candidate_metrics": list(
+                        messages[client_id].get(
+                            "spectral_candidate_metrics",
+                            [],
+                        )
+                    ),
                 }
-                for client_id, message
-                in sorted(
-                    messages.items()
-                )
+                for client_id in sampled
+            ],
+            "adapter_gates": [
+                {
+                    "client_id": int(
+                        client_id
+                    ),
+                    "applied_gate": float(
+                        messages[client_id].get(
+                            "spectral_selected_gamma",
+                            0.0,
+                        )
+                    ),
+                    "candidate_gate": float(
+                        messages[client_id].get(
+                            "spectral_gamma_cap",
+                            0.0,
+                        )
+                    ),
+                    "accepted": int(
+                        messages[client_id].get(
+                            "spectral_accepted",
+                            0,
+                        )
+                    ),
+                    "val_relative_gain": float(
+                        messages[client_id].get(
+                            "spectral_val_loss_relative_gain",
+                            0.0,
+                        )
+                    ),
+                    "val_macro_f1_gain": float(
+                        messages[client_id].get(
+                            "spectral_val_macro_f1_gain",
+                            0.0,
+                        )
+                    ),
+                    "next_gate": float(
+                        self
+                        .spectral_gamma_cap_by_client[
+                            client_id
+                        ]
+                    ),
+                    "normalized_drift": float(
+                        self
+                        .spectral_normalized_drift_by_client[
+                            client_id
+                        ]
+                    ),
+                    "adapter_parameter_count": int(
+                        messages[client_id].get(
+                            "spectral_parameter_count",
+                            0,
+                        )
+                    ),
+                    "adapter_parameter_norm": float(
+                        messages[client_id].get(
+                            "spectral_parameter_norm",
+                            0.0,
+                        )
+                    ),
+                }
+                for client_id in sampled
             ],
             "summary": dict(
                 self.hytg_summary
@@ -903,6 +853,7 @@ class HyTGSPGINServer(BaseServer):
             self._result_dir
             / "hytg_clusters.jsonl"
         )
+
         with path.open(
             "a",
             encoding="utf-8",
@@ -916,117 +867,148 @@ class HyTGSPGINServer(BaseServer):
                 + "\n"
             )
 
-    def execute(
-        self,
-    ) -> None:
+    def execute(self) -> None:
         sampled, messages = (
             self._collect_messages()
         )
-        (
-            signature_dim,
-            signature_norms,
-        ) = self._append_signatures(
-            messages
-        )
-        (
-            split_events,
-            dispersions,
-        ) = self._split_clusters(
-            messages
-        )
 
-        all_states = [
-            messages[
-                client_id
-            ]["global_state"]
+        states = [
+            messages[client_id][
+                "global_state"
+            ]
             for client_id in sampled
         ]
-        all_counts = [
+        counts = [
             int(
-                messages[
-                    client_id
-                ]["num_samples"]
+                messages[client_id][
+                    "num_samples"
+                ]
             )
             for client_id in sampled
         ]
 
         self.global_state = (
             weighted_average_states(
-                all_states,
-                all_counts,
+                states,
+                counts,
                 mode=self.agg_weight,
             )
         )
-        self.state_by_client = (
-            self._aggregate_clusters(
-                messages
-            )
+
+        (
+            self.spectral_center,
+            self.spectral_gamma_cap_by_client,
+            self.spectral_distance_by_client,
+            self.spectral_normalized_drift_by_client,
+            self.spectral_gate_scale,
+        ) = self._compute_next_caps(
+            sampled,
+            messages,
         )
 
-        update_norms = [
-            float(
-                messages[
-                    client_id
-                ].get(
-                    "hytg_update_norm",
-                    0.0,
+        def values(
+            key: str,
+            default: float = 0.0,
+        ) -> List[float]:
+            return [
+                float(
+                    messages[client_id].get(
+                        key,
+                        default,
+                    )
                 )
+                for client_id in sampled
+            ]
+
+        signature_norms = [
+            float(
+                torch.linalg.vector_norm(
+                    torch.as_tensor(
+                        messages[client_id][
+                            "hytg_signature"
+                        ],
+                        dtype=torch.float32,
+                    )
+                ).item()
             )
             for client_id in sampled
         ]
-        entropy_before = [
+        update_norms = values(
+            "hytg_update_norm"
+        )
+        entropy_before = values(
+            "sp_entropy_before"
+        )
+        entropy_after = values(
+            "sp_entropy_after"
+        )
+        applied = values(
+            "spectral_selected_gamma"
+        )
+        caps = values(
+            "spectral_gamma_cap"
+        )
+        accepted = values(
+            "spectral_accepted"
+        )
+        f1_gains = values(
+            "spectral_val_macro_f1_gain"
+        )
+        loss_gains = values(
+            "spectral_val_loss_relative_gain"
+        )
+        f1_emas = values(
+            "spectral_f1_gain_ema"
+        )
+        loss_emas = values(
+            "spectral_loss_gain_ema"
+        )
+        parameter_counts = values(
+            "spectral_parameter_count"
+        )
+        parameter_norms = values(
+            "spectral_parameter_norm"
+        )
+        response_norms = values(
+            "spectral_response_norm"
+        )
+        distances = [
             float(
-                messages[
+                self
+                .spectral_distance_by_client[
                     client_id
-                ].get(
-                    "sp_entropy_before",
-                    0.0,
-                )
+                ]
             )
             for client_id in sampled
-        ]
-        entropy_after = [
-            float(
-                messages[
-                    client_id
-                ].get(
-                    "sp_entropy_after",
-                    0.0,
-                )
-            )
-            for client_id in sampled
-        ]
-        cluster_sizes = [
-            len(cluster)
-            for cluster
-            in self.cluster_indices
         ]
 
+        parameter_count_mean = float(
+            np.mean(parameter_counts)
+        )
+        parameter_count_total = float(
+            np.sum(parameter_counts)
+        )
+
         self.hytg_summary = {
-            "hytg_cluster_count": float(
-                len(self.cluster_indices)
-            ),
-            "hytg_split_events": float(
-                len(split_events)
-            ),
+            "hytg_cluster_count": 1.0,
+            "hytg_split_events": 0.0,
             "hytg_mean_cluster_size": float(
-                np.mean(cluster_sizes)
+                self.num_clients
             ),
             "hytg_min_cluster_size": float(
-                min(cluster_sizes)
+                self.num_clients
             ),
             "hytg_max_cluster_size": float(
-                max(cluster_sizes)
+                self.num_clients
             ),
-            "hytg_dispersion_mean": float(
-                np.mean(dispersions)
-                if dispersions
-                else 0.0
+            "hytg_signature_dim": float(
+                self.sp_k
             ),
-            "hytg_dispersion_max": float(
-                max(dispersions)
-                if dispersions
-                else 0.0
+            "hytg_signature_norm_mean": float(
+                np.mean(signature_norms)
+            ),
+            "hytg_signature_norm_max": float(
+                max(signature_norms)
             ),
             "hytg_update_norm_mean": float(
                 np.mean(update_norms)
@@ -1034,14 +1016,56 @@ class HyTGSPGINServer(BaseServer):
             "hytg_update_norm_max": float(
                 max(update_norms)
             ),
-            "hytg_signature_dim": float(
-                signature_dim
+            "spectral_gamma_applied_mean": float(
+                np.mean(applied)
             ),
-            "hytg_signature_norm_mean": float(
-                np.mean(signature_norms)
+            "spectral_gamma_applied_max": float(
+                max(applied)
             ),
-            "hytg_signature_norm_max": float(
-                max(signature_norms)
+            "spectral_gamma_cap_mean": float(
+                np.mean(caps)
+            ),
+            "spectral_gamma_cap_max": float(
+                max(caps)
+            ),
+            "spectral_acceptance_rate": float(
+                np.mean(accepted)
+            ),
+            "spectral_val_macro_f1_gain_mean": float(
+                np.mean(f1_gains)
+            ),
+            "spectral_val_macro_f1_gain_min": float(
+                min(f1_gains)
+            ),
+            "spectral_val_loss_gain_mean": float(
+                np.mean(loss_gains)
+            ),
+            "spectral_val_loss_gain_min": float(
+                min(loss_gains)
+            ),
+            "spectral_f1_gain_ema_mean": float(
+                np.mean(f1_emas)
+            ),
+            "spectral_loss_gain_ema_mean": float(
+                np.mean(loss_emas)
+            ),
+            "spectral_parameter_count_mean": (
+                parameter_count_mean
+            ),
+            "spectral_parameter_norm_mean": float(
+                np.mean(parameter_norms)
+            ),
+            "spectral_response_norm_mean": float(
+                np.mean(response_norms)
+            ),
+            "spectral_distance_mean": float(
+                np.mean(distances)
+            ),
+            "spectral_distance_max": float(
+                max(distances)
+            ),
+            "spectral_gate_scale": float(
+                self.spectral_gate_scale
             ),
             "sp_entropy_before_mean": float(
                 np.mean(entropy_before)
@@ -1051,20 +1075,45 @@ class HyTGSPGINServer(BaseServer):
             ),
             "sp_entropy_delta_mean": float(
                 np.mean(
-                    np.asarray(
-                        entropy_after
-                    )
-                    - np.asarray(
-                        entropy_before
-                    )
+                    np.asarray(entropy_after)
+                    - np.asarray(entropy_before)
                 )
             ),
-            **self._split_diagnostics,
+            # Compatibility aliases and trainer-statistics candidates.
+            "adapter_gate_applied_mean": float(
+                np.mean(applied)
+            ),
+            "adapter_gate_applied_max": float(
+                max(applied)
+            ),
+            "adapter_candidate_gate_mean": float(
+                np.mean(caps)
+            ),
+            "adapter_acceptance_rate": float(
+                np.mean(accepted)
+            ),
+            "adapter_val_relative_gain_mean": float(
+                np.mean(loss_gains)
+            ),
+            "adapter_val_relative_gain_min": float(
+                min(loss_gains)
+            ),
+            "adapter_parameter_count_mean": (
+                parameter_count_mean
+            ),
+            "adapter_parameter_norm_mean": float(
+                np.mean(parameter_norms)
+            ),
+            "adapter_params_avg": (
+                parameter_count_mean
+            ),
+            "adapter_params_total": (
+                parameter_count_total
+            ),
         }
 
         self._write_snapshot(
-            split_events,
-            dispersions,
+            sampled,
             messages,
         )
         self.round += 1
