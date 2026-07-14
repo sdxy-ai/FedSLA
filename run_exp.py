@@ -555,6 +555,38 @@ def parse_args():
         choices=[0, 1],
     )
 
+    # FedSLA-HyTG validation-utility routing
+    parser.add_argument(
+        "--hytg_utility_enabled",
+        type=int,
+        default=1,
+        choices=[0, 1],
+    )
+    parser.add_argument(
+        "--hytg_utility_metric",
+        type=str,
+        default="macro_f1",
+        choices=[
+            "accuracy",
+            "macro_f1",
+        ],
+    )
+    parser.add_argument(
+        "--hytg_utility_candidates",
+        type=str,
+        default="0,0.25,0.5,0.75,1",
+    )
+    parser.add_argument(
+        "--hytg_utility_margin",
+        type=float,
+        default=0.0,
+    )
+    parser.add_argument(
+        "--hytg_utility_loss_margin",
+        type=float,
+        default=1e-4,
+    )
+
     return parser.parse_args()
 
 
@@ -674,6 +706,23 @@ def main():
     args.hytg_common_init = bool(
         cli.hytg_common_init
     )
+    # FedSLA-HyTG validation-utility routing
+    args.hytg_utility_enabled = bool(
+        cli.hytg_utility_enabled
+    )
+    args.hytg_utility_metric = (
+        cli.hytg_utility_metric
+    )
+    args.hytg_utility_candidates = (
+        cli.hytg_utility_candidates
+    )
+    args.hytg_utility_margin = (
+        cli.hytg_utility_margin
+    )
+    args.hytg_utility_loss_margin = (
+        cli.hytg_utility_loss_margin
+    )
+
 
 
 
@@ -922,6 +971,21 @@ def main():
             args.hytg_signature_layer
         ),
         "hytg_common_init": args.hytg_common_init,
+        "hytg_utility_enabled": (
+            args.hytg_utility_enabled
+        ),
+        "hytg_utility_metric": (
+            args.hytg_utility_metric
+        ),
+        "hytg_utility_candidates": (
+            args.hytg_utility_candidates
+        ),
+        "hytg_utility_margin": (
+            args.hytg_utility_margin
+        ),
+        "hytg_utility_loss_margin": (
+            args.hytg_utility_loss_margin
+        ),
     }
     for name, value in fields.items():
         print(f"{name} : {value}")
