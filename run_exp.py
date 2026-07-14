@@ -438,6 +438,11 @@ def parse_args():
         default=0.25,
     )
     parser.add_argument(
+        "--bscr_peer_conf_threshold",
+        type=float,
+        default=0.0,
+    )
+    parser.add_argument(
         "--bscr_warmup_rounds",
         type=int,
         default=5,
@@ -682,6 +687,9 @@ def main():
     args.bscr_peer_lambda_max = (
         cli.bscr_peer_lambda_max
     )
+    args.bscr_peer_conf_threshold = (
+        cli.bscr_peer_conf_threshold
+    )
     args.bscr_warmup_rounds = cli.bscr_warmup_rounds
     args.bscr_classifier_route = cli.bscr_classifier_route
 
@@ -800,6 +808,9 @@ def main():
         ),
         "bscr_peer_lambda_max": (
             args.bscr_peer_lambda_max
+        ),
+        "bscr_peer_conf_threshold": (
+            args.bscr_peer_conf_threshold
         ),
         "bscr_warmup_rounds": args.bscr_warmup_rounds,
         "bscr_classifier_route": args.bscr_classifier_route,

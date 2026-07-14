@@ -557,6 +557,7 @@ def build_bscr_routing(
     *args,
     strength_mode: str = "coupled",
     peer_lambda_max: float = 0.25,
+    peer_conf_threshold: float = 0.0,
     **kwargs,
 ):
     # Backward-compatible wrapper with optional self/peer decoupling.
@@ -574,6 +575,10 @@ def build_bscr_routing(
     if float(peer_lambda_max) < 0.0:
         raise ValueError(
             "peer_lambda_max must be non-negative"
+        )
+    if not 0.0 <= float(peer_conf_threshold) <= 1.0:
+        raise ValueError(
+            "peer_conf_threshold must be in [0,1]"
         )
 
     routes, band_lambdas, diagnostics = (
@@ -630,11 +635,21 @@ def build_bscr_routing(
     # Reuse the original Hard-BSCR nonzero mask so the new peer
     # term cannot bypass stability, confidence, or agreement checks.
     eligible = band_lambdas > 0.0
+    confidence_gate = (
+        confidence >= float(peer_conf_threshold)
+    )
+    eligible = eligible & confidence_gate
     if bool(kwargs.get("warmup_active", False)):
         eligible = torch.zeros_like(
             eligible,
             dtype=torch.bool,
         )
+
+    diagnostics["peer_conf_gate"] = (
+        confidence_gate.to(
+            dtype=confidence.dtype,
+        )
+    )
 
     lambda_peer = (
         float(peer_lambda_max)

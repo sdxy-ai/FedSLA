@@ -204,6 +204,13 @@ class FedSLAServer(BaseServer):
                 0.25,
             )
         )
+        self.bscr_peer_conf_threshold = float(
+            getattr(
+                args,
+                "bscr_peer_conf_threshold",
+                0.0,
+            )
+        )
         self.bscr_warmup_rounds = int(
             getattr(args, "bscr_warmup_rounds", 5)
         )
@@ -711,6 +718,9 @@ class FedSLAServer(BaseServer):
                         ),
                         peer_lambda_max=(
                             self.bscr_peer_lambda_max
+                        ),
+                        peer_conf_threshold=(
+                            self.bscr_peer_conf_threshold
                         ),
                     )
 
