@@ -1,3 +1,4 @@
+import os
 import argparse
 import random
 
@@ -7,6 +8,33 @@ import torch
 import openfgl.config as config
 from openfgl.flcore.trainer import FGLTrainer
 
+
+def configure_reproducibility(seed: int) -> None:
+    seed = int(seed)
+
+    # Python哈希随机性必须在启动Python前设置才完全有效；
+    # 这里保留仅用于记录当前期望值。
+    os.environ.setdefault(
+        "PYTHONHASHSEED",
+        str(seed),
+    )
+
+    random.seed(seed)
+    np.random.seed(seed)
+
+    torch.manual_seed(seed)
+
+    if torch.cuda.is_available():
+        torch.cuda.manual_seed(seed)
+        torch.cuda.manual_seed_all(seed)
+
+    torch.backends.cudnn.benchmark = False
+    torch.backends.cudnn.deterministic = True
+
+    torch.use_deterministic_algorithms(
+        True,
+        warn_only=False,
+    )
 
 def set_seed(seed: int):
     random.seed(seed)
@@ -587,12 +615,57 @@ def parse_args():
         default=1e-4,
     )
 
+    # HyTG-SP-GIN: parameter-free spectral probe
+    parser.add_argument(
+        "--sp_k",
+        type=int,
+        default=7,
+    )
+    parser.add_argument(
+        "--sp_eps",
+        type=float,
+        default=1e-8,
+    )
+    parser.add_argument(
+        "--sp_feature_norm",
+        type=str,
+        default="graph_fro",
+        choices=[
+            "none",
+            "row_l2",
+            "graph_fro",
+        ],
+    )
+    parser.add_argument(
+        "--sp_signature_mode",
+        type=str,
+        default="log_delta",
+        choices=[
+            "log_delta",
+            "delta",
+            "after",
+        ],
+    )
+    parser.add_argument(
+        "--sp_max_batches",
+        type=int,
+        default=0,
+    )
+    parser.add_argument(
+        "--hytg_split_gain_min",
+        type=float,
+        default=0.10,
+    )
+
     return parser.parse_args()
 
 
 def main():
     cli = parse_args()
     args = config.args
+    configure_reproducibility(
+    args.seed
+   )
 
     # Seed
     args.seed = cli.seed
@@ -722,6 +795,14 @@ def main():
     args.hytg_utility_loss_margin = (
         cli.hytg_utility_loss_margin
     )
+    # HyTG-SP-GIN
+    args.sp_k = cli.sp_k
+    args.sp_eps = cli.sp_eps
+    args.sp_feature_norm = cli.sp_feature_norm
+    args.sp_signature_mode = cli.sp_signature_mode
+    args.sp_max_batches = cli.sp_max_batches
+    args.hytg_split_gain_min = cli.hytg_split_gain_min
+
 
 
 
@@ -986,6 +1067,12 @@ def main():
         "hytg_utility_loss_margin": (
             args.hytg_utility_loss_margin
         ),
+        "sp_k": args.sp_k,
+        "sp_eps": args.sp_eps,
+        "sp_feature_norm": args.sp_feature_norm,
+        "sp_signature_mode": args.sp_signature_mode,
+        "sp_max_batches": args.sp_max_batches,
+        "hytg_split_gain_min": args.hytg_split_gain_min,
     }
     for name, value in fields.items():
         print(f"{name} : {value}")
