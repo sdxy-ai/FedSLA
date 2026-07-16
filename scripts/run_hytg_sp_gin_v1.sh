@@ -92,6 +92,9 @@ echo "============================================================"
   --rounds "${ROUNDS}" \
   --client_frac 1.0 \
   --global_epochs "${GLOBAL_EPOCHS}" \
+   --adapter_epochs 0 \
+  --hytg_mode cluster_only \
+  --hytg_utility_enabled 0 \
   --batch_size "${BATCH_SIZE}" \
   --hid_dim "${HID_DIM}" \
   --num_layers "${NUM_LAYERS}" \

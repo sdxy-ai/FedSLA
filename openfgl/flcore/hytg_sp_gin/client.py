@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import copy
+import hashlib
 import os
 from typing import (
     Dict,
@@ -12,6 +13,7 @@ from typing import (
 )
 
 import torch
+from torch.utils.data import Subset
 from torch_geometric.loader import DataLoader
 
 from openfgl.flcore.base import BaseClient
@@ -34,24 +36,27 @@ TensorState = Dict[str, torch.Tensor]
 
 
 class HyTGSPGINClient(BaseClient):
-    """HyTG-SP-GIN v2.0 client.
+    """HyTG-SP-GIN v2.1 client with an independent calibration gate.
 
     Stage A:
-        Run the protocol-aligned base GIN with spectral gate zero. Only
-        ``graph_convs.*`` is uploaded; ``pre/post/readout`` remains private.
+        Run the protocol-aligned base GIN on the complete official training
+        split with spectral gate zero. Only ``graph_convs.*`` is uploaded;
+        ``pre/post/readout`` remains private.
 
     Stage B:
         Restore the received global graph-convolution state, freeze the base
-        model, and optimize only the private low-rank graph spectral readout.
+        model, and optimize only the private low-rank graph spectral readout on
+        a deterministic ``spectral-train`` subset of the official train split.
 
     Stage C:
-        Search discrete gamma candidates on a deterministic validation loader.
-        Candidate selection is macro-F1 first, validation loss second, and
-        smaller gamma third. Acceptance forbids validation macro-F1 degradation
-        and requires either a material F1 improvement or a supported loss gain,
-        together with the corresponding cross-round EMA guard.
+        Search discrete gamma candidates on a disjoint deterministic
+        ``calibration`` subset taken from the official train split. The official
+        validation split is not touched by v2.1 gate selection and remains
+        available only to the outer trainer for communication-round selection.
 
-    Rejected readout and optimizer updates are rolled back completely.
+    ``SPECTRAL_GATE_EVAL_SOURCE=official_val`` is retained solely as a v2.0
+    compatibility/ablation mode. Rejected readout and optimizer updates are
+    rolled back completely.
     """
 
     SHARED_PREFIX = "graph_convs."
@@ -204,6 +209,57 @@ class HyTGSPGINClient(BaseClient):
                     args,
                     "spectral_val_max_batches",
                     0,
+                ),
+            )
+        )
+
+        self.gate_eval_source = str(
+            os.environ.get(
+                "SPECTRAL_GATE_EVAL_SOURCE",
+                getattr(
+                    args,
+                    "spectral_gate_eval_source",
+                    "calibration",
+                ),
+            )
+        ).strip().lower()
+        self.calibration_ratio = float(
+            os.environ.get(
+                "SPECTRAL_CALIBRATION_RATIO",
+                getattr(
+                    args,
+                    "spectral_calibration_ratio",
+                    0.2,
+                ),
+            )
+        )
+        self.calibration_seed_offset = int(
+            os.environ.get(
+                "SPECTRAL_CALIBRATION_SEED_OFFSET",
+                getattr(
+                    args,
+                    "spectral_calibration_seed_offset",
+                    410003,
+                ),
+            )
+        )
+        self.calibration_min_graphs = int(
+            os.environ.get(
+                "SPECTRAL_CALIBRATION_MIN_GRAPHS",
+                getattr(
+                    args,
+                    "spectral_calibration_min_graphs",
+                    2,
+                ),
+            )
+        )
+        self.calibration_max_batches = int(
+            os.environ.get(
+                "SPECTRAL_CALIBRATION_MAX_BATCHES",
+                getattr(
+                    args,
+                    "spectral_calibration_max_batches",
+                    self.spectral_val_max_batches,
                 ),
             )
         )
@@ -394,6 +450,20 @@ class HyTGSPGINClient(BaseClient):
         self._probe_loader_cache = None
         self._spectral_train_loader_cache = None
         self._spectral_val_loader_cache = None
+        self._spectral_calibration_loader_cache = None
+
+        self._spectral_train_indices: List[int] = []
+        self._calibration_indices: List[int] = []
+        self._calibration_split_seed = (
+            int(getattr(self.args, "seed", 0))
+            + int(self.calibration_seed_offset)
+            + int(self.client_id) * 1009
+        )
+        self._calibration_split_digest = ""
+        self._spectral_train_graph_count = 0
+        self._calibration_graph_count = 0
+        self._spectral_train_label_hist: Dict[str, int] = {}
+        self._calibration_label_hist: Dict[str, int] = {}
 
         self._gamma_cap = 0.0
         self._selected_gamma = 0.0
@@ -499,6 +569,26 @@ class HyTGSPGINClient(BaseClient):
         if self.spectral_val_max_batches < 0:
             raise ValueError(
                 "SPECTRAL_VAL_MAX_BATCHES must be non-negative"
+            )
+        if self.gate_eval_source not in {
+            "calibration",
+            "official_val",
+        }:
+            raise ValueError(
+                "SPECTRAL_GATE_EVAL_SOURCE must be "
+                "'calibration' or 'official_val'"
+            )
+        if not 0.0 < self.calibration_ratio < 1.0:
+            raise ValueError(
+                "SPECTRAL_CALIBRATION_RATIO must be in (0,1)"
+            )
+        if self.calibration_min_graphs < 1:
+            raise ValueError(
+                "SPECTRAL_CALIBRATION_MIN_GRAPHS must be positive"
+            )
+        if self.calibration_max_batches < 0:
+            raise ValueError(
+                "SPECTRAL_CALIBRATION_MAX_BATCHES must be non-negative"
             )
         if self.f1_margin < 0.0:
             raise ValueError(
@@ -828,37 +918,482 @@ class HyTGSPGINClient(BaseClient):
             seed_offset=100003,
         )
 
-    def _spectral_train_loader(
+    @staticmethod
+    def _cpu_graph(graph):
+        if hasattr(graph, "cpu"):
+            return graph.cpu()
+        return graph
+
+    def _source_dataset(
+        self,
+        source_loader,
+    ):
+        dataset = getattr(
+            source_loader,
+            "dataset",
+            None,
+        )
+
+        if dataset is not None:
+            return dataset
+
+        if isinstance(
+            source_loader,
+            (list, tuple),
+        ):
+            graphs = []
+
+            for item in source_loader:
+                if hasattr(
+                    item,
+                    "to_data_list",
+                ):
+                    graphs.extend(
+                        self._cpu_graph(graph)
+                        for graph
+                        in item.to_data_list()
+                    )
+                elif isinstance(
+                    item,
+                    (list, tuple),
+                ):
+                    graphs.extend(
+                        self._cpu_graph(graph)
+                        for graph in item
+                    )
+                else:
+                    graphs.append(
+                        self._cpu_graph(item)
+                    )
+
+            if not graphs:
+                raise RuntimeError(
+                    "Cached training batches contain no graphs"
+                )
+
+            return graphs
+
+        raise RuntimeError(
+            "Cannot recover the graph dataset from "
+            "the training dataloader"
+        )
+
+    @staticmethod
+    def _dataset_label(
+        dataset,
+        index: int,
+    ) -> int:
+        graph = dataset[int(index)]
+
+        if isinstance(graph, tuple):
+            graph = graph[0]
+
+        if not hasattr(graph, "y"):
+            raise RuntimeError(
+                f"Graph {index} has no label attribute"
+            )
+
+        label = torch.as_tensor(
+            graph.y
+        ).detach().cpu().reshape(-1)
+
+        if label.numel() != 1:
+            raise RuntimeError(
+                f"Graph {index} has non-scalar label "
+                f"shape={tuple(label.shape)}"
+            )
+
+        return int(label.item())
+
+    @staticmethod
+    def _histogram_from_labels(
+        labels: List[int],
+        indices: List[int],
+    ) -> Dict[str, int]:
+        histogram: Dict[str, int] = {}
+
+        for index in indices:
+            key = str(
+                int(labels[int(index)])
+            )
+            histogram[key] = int(
+                histogram.get(key, 0)
+                + 1
+            )
+
+        return histogram
+
+    def _build_calibration_loaders(
         self,
         train_loader,
     ):
-        return self._deterministic_loader(
-            source_loader=train_loader,
-            cache_name=(
-                "_spectral_train_loader_cache"
-            ),
-            seed_offset=200003,
+        if (
+            self._spectral_train_loader_cache
+            is not None
+            and self._spectral_calibration_loader_cache
+            is not None
+        ):
+            return (
+                self._spectral_train_loader_cache,
+                self._spectral_calibration_loader_cache,
+            )
+
+        dataset = self._source_dataset(
+            train_loader
+        )
+        graph_count = int(len(dataset))
+
+        if graph_count < 2:
+            raise RuntimeError(
+                "v2.1 calibration requires at least "
+                "two local training graphs"
+            )
+
+        labels = [
+            self._dataset_label(
+                dataset,
+                index,
+            )
+            for index in range(graph_count)
+        ]
+
+        indices_by_class: Dict[
+            int, List[int]
+        ] = {}
+
+        for index, label in enumerate(
+            labels
+        ):
+            indices_by_class.setdefault(
+                int(label),
+                [],
+            ).append(int(index))
+
+        generator = torch.Generator()
+        generator.manual_seed(
+            int(self._calibration_split_seed)
         )
 
-    def _spectral_validation_loader(
+        train_by_class: Dict[
+            int, List[int]
+        ] = {}
+        calibration_by_class: Dict[
+            int, List[int]
+        ] = {}
+
+        for label in sorted(
+            indices_by_class
+        ):
+            class_indices = (
+                indices_by_class[label]
+            )
+            permutation = torch.randperm(
+                len(class_indices),
+                generator=generator,
+            ).tolist()
+            shuffled = [
+                int(class_indices[position])
+                for position in permutation
+            ]
+
+            if len(shuffled) <= 1:
+                calibration_count = 0
+            else:
+                calibration_count = int(
+                    round(
+                        self.calibration_ratio
+                        * len(shuffled)
+                    )
+                )
+                calibration_count = max(
+                    1,
+                    calibration_count,
+                )
+                calibration_count = min(
+                    len(shuffled) - 1,
+                    calibration_count,
+                )
+
+            calibration_by_class[label] = (
+                shuffled[:calibration_count]
+            )
+            train_by_class[label] = (
+                shuffled[calibration_count:]
+            )
+
+        target_minimum = min(
+            int(self.calibration_min_graphs),
+            graph_count - 1,
+        )
+
+        while (
+            sum(
+                len(values)
+                for values
+                in calibration_by_class.values()
+            )
+            < target_minimum
+        ):
+            movable_labels = [
+                label
+                for label, values
+                in train_by_class.items()
+                if len(values) > 1
+            ]
+
+            if not movable_labels:
+                movable_labels = [
+                    label
+                    for label, values
+                    in train_by_class.items()
+                    if len(values) > 0
+                    and sum(
+                        len(group)
+                        for group
+                        in train_by_class.values()
+                    ) > 1
+                ]
+
+            if not movable_labels:
+                break
+
+            selected_label = max(
+                movable_labels,
+                key=lambda label: (
+                    len(
+                        train_by_class[label]
+                    ),
+                    -int(label),
+                ),
+            )
+            calibration_by_class[
+                selected_label
+            ].append(
+                train_by_class[
+                    selected_label
+                ].pop()
+            )
+
+        spectral_train_indices = sorted(
+            int(index)
+            for values
+            in train_by_class.values()
+            for index in values
+        )
+        calibration_indices = sorted(
+            int(index)
+            for values
+            in calibration_by_class.values()
+            for index in values
+        )
+
+        combined = (
+            spectral_train_indices
+            + calibration_indices
+        )
+
+        if len(combined) != graph_count:
+            raise RuntimeError(
+                "Calibration split does not cover "
+                "the complete official train set"
+            )
+        if len(set(combined)) != graph_count:
+            raise RuntimeError(
+                "Calibration split contains duplicate "
+                "or missing local graph indices"
+            )
+        if not spectral_train_indices:
+            raise RuntimeError(
+                "Spectral-train subset is empty"
+            )
+        if not calibration_indices:
+            raise RuntimeError(
+                "Calibration subset is empty"
+            )
+
+        self._spectral_train_indices = (
+            spectral_train_indices
+        )
+        self._calibration_indices = (
+            calibration_indices
+        )
+        self._spectral_train_graph_count = int(
+            len(spectral_train_indices)
+        )
+        self._calibration_graph_count = int(
+            len(calibration_indices)
+        )
+        self._spectral_train_label_hist = (
+            self._histogram_from_labels(
+                labels,
+                spectral_train_indices,
+            )
+        )
+        self._calibration_label_hist = (
+            self._histogram_from_labels(
+                labels,
+                calibration_indices,
+            )
+        )
+
+        digest_input = (
+            f"seed={self._calibration_split_seed};"
+            f"train={','.join(map(str, spectral_train_indices))};"
+            f"calibration={','.join(map(str, calibration_indices))}"
+        )
+        self._calibration_split_digest = (
+            hashlib.sha256(
+                digest_input.encode(
+                    "utf-8"
+                )
+            ).hexdigest()[:16]
+        )
+
+        train_subset = Subset(
+            dataset,
+            spectral_train_indices,
+        )
+        calibration_subset = Subset(
+            dataset,
+            calibration_indices,
+        )
+
+        train_generator = torch.Generator()
+        train_generator.manual_seed(
+            int(self._calibration_split_seed)
+            + 1
+        )
+        calibration_generator = (
+            torch.Generator()
+        )
+        calibration_generator.manual_seed(
+            int(self._calibration_split_seed)
+            + 2
+        )
+
+        self._spectral_train_loader_cache = (
+            DataLoader(
+                train_subset,
+                batch_size=int(
+                    self.args.batch_size
+                ),
+                shuffle=False,
+                num_workers=0,
+                drop_last=False,
+                generator=train_generator,
+            )
+        )
+        self._spectral_calibration_loader_cache = (
+            DataLoader(
+                calibration_subset,
+                batch_size=int(
+                    self.args.batch_size
+                ),
+                shuffle=False,
+                num_workers=0,
+                drop_last=False,
+                generator=(
+                    calibration_generator
+                ),
+            )
+        )
+        self._spectral_eval_split = (
+            "train_calibration"
+        )
+
+        print(
+            "[v2.1 calibration split] "
+            f"client={self.client_id} "
+            f"seed={self._calibration_split_seed} "
+            f"spectral_train={self._spectral_train_graph_count} "
+            f"calibration={self._calibration_graph_count} "
+            f"digest={self._calibration_split_digest}"
+        )
+
+        return (
+            self._spectral_train_loader_cache,
+            self._spectral_calibration_loader_cache,
+        )
+
+    def _official_validation_protocol_loaders(
         self,
-        val_loader,
+        train_loader,
         probe_loader,
     ):
+        spectral_train_loader = (
+            self._deterministic_loader(
+                source_loader=train_loader,
+                cache_name=(
+                    "_spectral_train_loader_cache"
+                ),
+                seed_offset=200003,
+            )
+        )
+        val_loader = self._val_loader()
+
         if val_loader is None:
             self._spectral_eval_split = (
                 "train_probe_fallback"
             )
-            return probe_loader
+            gate_loader = probe_loader
+        else:
+            self._spectral_eval_split = (
+                "official_validation"
+            )
+            gate_loader = (
+                self._deterministic_loader(
+                    source_loader=val_loader,
+                    cache_name=(
+                        "_spectral_val_loader_cache"
+                    ),
+                    seed_offset=300003,
+                )
+            )
 
-        self._spectral_eval_split = "validation"
-        return self._deterministic_loader(
-            source_loader=val_loader,
-            cache_name=(
-                "_spectral_val_loader_cache"
-            ),
-            seed_offset=300003,
+        dataset = self._source_dataset(
+            train_loader
         )
+        graph_count = int(len(dataset))
+        self._spectral_train_graph_count = (
+            graph_count
+        )
+        self._calibration_graph_count = 0
+        self._spectral_train_indices = list(
+            range(graph_count)
+        )
+        self._calibration_indices = []
+        self._calibration_split_digest = (
+            "official-validation-ablation"
+        )
+        self._spectral_train_label_hist = {}
+        self._calibration_label_hist = {}
+
+        return (
+            spectral_train_loader,
+            gate_loader,
+        )
+
+    def _spectral_protocol_loaders(
+        self,
+        train_loader,
+        probe_loader,
+    ):
+        if (
+            self.gate_eval_source
+            == "official_val"
+        ):
+            return (
+                self
+                ._official_validation_protocol_loaders(
+                    train_loader,
+                    probe_loader,
+                )
+            )
+
+        return self._build_calibration_loaders(
+            train_loader
+        )
+
 
     def _set_training_scope(
         self,
@@ -1283,7 +1818,7 @@ class HyTGSPGINClient(BaseClient):
     def _run_spectral_stage(
         self,
         spectral_train_loader,
-        validation_loader,
+        gate_evaluation_loader,
     ) -> None:
         self._selected_gamma = 0.0
         self._spectral_accepted = False
@@ -1337,11 +1872,18 @@ class HyTGSPGINClient(BaseClient):
             gamma_cap,
         )
 
+        gate_eval_max_batches = (
+            self.calibration_max_batches
+            if self.gate_eval_source
+            == "calibration"
+            else self.spectral_val_max_batches
+        )
+
         base_metrics = self._evaluate_metrics(
-            validation_loader,
+            gate_evaluation_loader,
             gamma=0.0,
             max_batches=(
-                self.spectral_val_max_batches
+                gate_eval_max_batches
             ),
         )
         self._val_base_loss = float(
@@ -1367,7 +1909,7 @@ class HyTGSPGINClient(BaseClient):
 
             seen_gamma.add(gamma_key)
             metrics = self._evaluate_metrics(
-                validation_loader,
+                gate_evaluation_loader,
                 gamma=gamma,
                 max_batches=(
                     self.spectral_val_max_batches
@@ -1531,7 +2073,7 @@ class HyTGSPGINClient(BaseClient):
             if best_gamma <= 0.0:
                 reason = "base_candidate_selected"
             elif not non_degrading_f1:
-                reason = "validation_f1_degraded"
+                reason = "gate_eval_f1_degraded"
             elif not (
                 material_f1_gain
                 or loss_supported
@@ -1558,17 +2100,27 @@ class HyTGSPGINClient(BaseClient):
         probe_loader = self._probe_loader(
             train_loader
         )
-        spectral_train_loader = (
-            self._spectral_train_loader(
-                train_loader
-            )
-        )
-        validation_loader = (
-            self._spectral_validation_loader(
-                self._val_loader(),
+        if self.spectral_enabled:
+            (
+                spectral_train_loader,
+                gate_evaluation_loader,
+            ) = self._spectral_protocol_loaders(
+                train_loader,
                 probe_loader,
             )
-        )
+        else:
+            spectral_train_loader = probe_loader
+            gate_evaluation_loader = probe_loader
+            self._spectral_eval_split = "disabled"
+            self._spectral_train_graph_count = int(
+                len(
+                    self._source_dataset(
+                        train_loader
+                    )
+                )
+            )
+            self._calibration_graph_count = 0
+            self._calibration_split_digest = "disabled"
 
         self._probe_before = self._probe(
             probe_loader
@@ -1592,6 +2144,7 @@ class HyTGSPGINClient(BaseClient):
         self._trained_shared_state = (
             self._shared_state()
         )
+        
         self._update_norm = relative_update_norm(
             self._trained_shared_state,
             self._received_shared_state,
@@ -1621,7 +2174,7 @@ class HyTGSPGINClient(BaseClient):
 
         self._run_spectral_stage(
             spectral_train_loader,
-            validation_loader,
+            gate_evaluation_loader,
         )
 
     def send_message(self) -> None:
@@ -1711,7 +2264,7 @@ class HyTGSPGINClient(BaseClient):
             ),
             "personalization_scope": (
                 "decoupled_private_graph_multiscale_"
-                "lowrank_spectral_readout"
+                "lowrank_spectral_readout_v21_calibration"
                 if self.spectral_enabled
                 else "none_probe_gin_identity"
             ),
@@ -1772,8 +2325,50 @@ class HyTGSPGINClient(BaseClient):
             "spectral_loss_ema_margin": float(
                 self.loss_ema_margin
             ),
+            "spectral_gate_eval_source": str(
+                self.gate_eval_source
+            ),
             "spectral_eval_split": str(
                 self._spectral_eval_split
+            ),
+            "spectral_calibration_ratio": float(
+                self.calibration_ratio
+            ),
+            "spectral_calibration_seed": int(
+                self._calibration_split_seed
+            ),
+            "spectral_calibration_split_digest": str(
+                self._calibration_split_digest
+            ),
+            "spectral_train_graph_count": int(
+                self._spectral_train_graph_count
+            ),
+            "spectral_calibration_graph_count": int(
+                self._calibration_graph_count
+            ),
+            "spectral_train_label_hist": dict(
+                self._spectral_train_label_hist
+            ),
+            "spectral_calibration_label_hist": dict(
+                self._calibration_label_hist
+            ),
+            "spectral_calibration_base_loss": float(
+                self._val_base_loss
+            ),
+            "spectral_calibration_best_loss": float(
+                self._val_best_loss
+            ),
+            "spectral_calibration_loss_relative_gain": float(
+                self._val_loss_relative_gain
+            ),
+            "spectral_calibration_base_macro_f1": float(
+                self._val_base_macro_f1
+            ),
+            "spectral_calibration_best_macro_f1": float(
+                self._val_best_macro_f1
+            ),
+            "spectral_calibration_macro_f1_gain": float(
+                self._val_macro_f1_gain
             ),
             "spectral_candidate_metrics": list(
                 self._spectral_candidates

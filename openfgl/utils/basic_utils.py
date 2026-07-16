@@ -52,6 +52,62 @@ def load_client(args, client_id, data, data_dir, message_pool, device):
     Returns:
         An instance of a client class based on the federated learning algorithm specified.
     """
+
+    if args.fl_algorithm == "hytg_sp_gin_soft_v21":
+        from openfgl.flcore.hytg_sp_gin_soft_v21.client import (
+            HyTGSPGINClient,
+        )
+        return HyTGSPGINClient(
+            args,
+            client_id,
+            data,
+            data_dir,
+            message_pool,
+            device,
+        )
+
+
+    if args.fl_algorithm == "hytg_sp_gin_protocol_v3":
+        from openfgl.flcore.hytg_sp_gin_protocol_v3.client import (
+            HyTGSPGINClient,
+        )
+        return HyTGSPGINClient(
+            args,
+            client_id,
+            data,
+            data_dir,
+            message_pool,
+            device,
+        )
+
+
+    if args.fl_algorithm == "gcfl_plus_control_v2":
+        from openfgl.flcore.gcfl_plus_control_v2.client import (
+            GCFLPlusClient,
+        )
+        return GCFLPlusClient(
+            args,
+            client_id,
+            data,
+            data_dir,
+            message_pool,
+            device,
+        )
+
+    if args.fl_algorithm == "hytg_sp_gin":
+        from openfgl.flcore.hytg_sp_gin.client import (
+            HyTGSPGINClient,
+        )
+
+        return HyTGSPGINClient(
+            args,
+            client_id,
+            data,
+            data_dir,
+            message_pool,
+            device,
+        )    
+
     if args.fl_algorithm == "gcfl_plus_cheb":
         from openfgl.flcore.gcfl_plus_cheb.client import (
             GCFLPlusChebClient,
@@ -172,6 +228,58 @@ def load_server(args, global_data, data_dir, message_pool, device):
     Returns:
         An instance of a server class based on the federated learning algorithm specified.
     """
+
+    if args.fl_algorithm == "hytg_sp_gin_soft_v21":
+        from openfgl.flcore.hytg_sp_gin_soft_v21.server import (
+            HyTGSPGINServer,
+        )
+        return HyTGSPGINServer(
+            args,
+            global_data,
+            data_dir,
+            message_pool,
+            device,
+        )
+
+
+    if args.fl_algorithm == "hytg_sp_gin_protocol_v3":
+        from openfgl.flcore.hytg_sp_gin_protocol_v3.server import (
+            HyTGSPGINServer,
+        )
+        return HyTGSPGINServer(
+            args,
+            global_data,
+            data_dir,
+            message_pool,
+            device,
+        )
+
+
+    if args.fl_algorithm == "gcfl_plus_control_v2":
+        from openfgl.flcore.gcfl_plus_control_v2.server import (
+            GCFLPlusServer,
+        )
+        return GCFLPlusServer(
+            args,
+            global_data,
+            data_dir,
+            message_pool,
+            device,
+        )
+
+    if args.fl_algorithm == "hytg_sp_gin":
+        from openfgl.flcore.hytg_sp_gin.server import (
+            HyTGSPGINServer,
+        )
+
+        return HyTGSPGINServer(
+            args,
+            global_data,
+            data_dir,
+            message_pool,
+            device,
+        )
+        
     if args.fl_algorithm == "gcfl_plus_cheb":
         from openfgl.flcore.gcfl_plus_cheb.server import (
             GCFLPlusChebServer,

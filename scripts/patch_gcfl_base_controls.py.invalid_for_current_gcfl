@@ -1,0 +1,784 @@
+#!/usr/bin/env python3
+from __future__ import annotations
+
+import argparse
+import ast
+import py_compile
+import shutil
+from pathlib import Path
+
+
+SOURCE_PACKAGE = Path("openfgl/flcore/gcfl_plus")
+TARGET_PACKAGE = Path("openfgl/flcore/gcfl_plus_control")
+BASIC_UTILS = Path("openfgl/utils/basic_utils.py")
+
+
+def class_name(path: Path, base_token: str) -> str:
+    tree = ast.parse(path.read_text(encoding="utf-8"))
+    for node in tree.body:
+        if not isinstance(node, ast.ClassDef):
+            continue
+        if any(
+            base_token in ast.unparse(base)
+            for base in node.bases
+        ):
+            return node.name
+    raise RuntimeError(
+        f"No class inheriting {base_token} in {path}"
+    )
+
+
+def function_node(
+    source: str,
+    class_token: str,
+    function_name: str,
+) -> ast.FunctionDef:
+    tree = ast.parse(source)
+    for node in tree.body:
+        if (
+            isinstance(node, ast.ClassDef)
+            and node.name == class_token
+        ):
+            for child in node.body:
+                if (
+                    isinstance(child, ast.FunctionDef)
+                    and child.name == function_name
+                ):
+                    return child
+    raise RuntimeError(
+        f"{class_token}.{function_name} not found"
+    )
+
+
+def insert_after_future_import(
+    source: str,
+    insertion: str,
+) -> str:
+    if insertion.strip() in source:
+        return source
+    lines = source.splitlines(keepends=True)
+    insert_at = 0
+    for index, line in enumerate(lines):
+        if line.startswith("from __future__ import"):
+            insert_at = index + 1
+            break
+    lines.insert(insert_at, insertion)
+    return "".join(lines)
+
+
+def replace_method(
+    source: str,
+    class_token: str,
+    function_name: str,
+    replacement: str,
+) -> str:
+    node = function_node(
+        source,
+        class_token,
+        function_name,
+    )
+    lines = source.splitlines(keepends=True)
+    lines[node.lineno - 1 : node.end_lineno] = [
+        replacement.rstrip() + "\n"
+    ]
+    output = "".join(lines)
+    ast.parse(output)
+    return output
+
+
+def insert_class_methods_after(
+    source: str,
+    class_token: str,
+    function_name: str,
+    insertion: str,
+) -> str:
+    node = function_node(
+        source,
+        class_token,
+        function_name,
+    )
+    lines = source.splitlines(keepends=True)
+    lines.insert(
+        node.end_lineno,
+        "\n" + insertion.rstrip() + "\n",
+    )
+    output = "".join(lines)
+    ast.parse(output)
+    return output
+
+
+def insert_at_function_end(
+    source: str,
+    class_token: str,
+    function_name: str,
+    insertion: str,
+) -> str:
+    node = function_node(
+        source,
+        class_token,
+        function_name,
+    )
+    lines = source.splitlines(keepends=True)
+    lines.insert(node.end_lineno, insertion)
+    output = "".join(lines)
+    ast.parse(output)
+    return output
+
+
+def insert_after_assignment(
+    source: str,
+    class_token: str,
+    function_name: str,
+    target_attribute: str,
+    call_name: str,
+    insertion: str,
+) -> str:
+    tree = ast.parse(source)
+    class_node = next(
+        item
+        for item in tree.body
+        if (
+            isinstance(item, ast.ClassDef)
+            and item.name == class_token
+        )
+    )
+    function = next(
+        item
+        for item in class_node.body
+        if (
+            isinstance(item, ast.FunctionDef)
+            and item.name == function_name
+        )
+    )
+    matches = []
+    for item in ast.walk(function):
+        if not isinstance(item, ast.Assign):
+            continue
+        if len(item.targets) != 1:
+            continue
+        target = item.targets[0]
+        value = item.value
+        if not (
+            isinstance(target, ast.Attribute)
+            and isinstance(target.value, ast.Name)
+            and target.value.id == "self"
+            and target.attr == target_attribute
+        ):
+            continue
+        if not (
+            isinstance(value, ast.Call)
+            and isinstance(value.func, ast.Attribute)
+            and value.func.attr == call_name
+        ):
+            continue
+        matches.append(item)
+
+    if len(matches) != 1:
+        raise RuntimeError(
+            f"Expected one self.{target_attribute}="
+            f"self.{call_name}(...) assignment, "
+            f"found {len(matches)}"
+        )
+
+    lines = source.splitlines(keepends=True)
+    lines.insert(matches[0].end_lineno, insertion)
+    output = "".join(lines)
+    ast.parse(output)
+    return output
+
+
+def insert_after_docstring(
+    source: str,
+    function_name: str,
+    insertion: str,
+) -> str:
+    tree = ast.parse(source)
+    function = next(
+        node
+        for node in tree.body
+        if (
+            isinstance(node, ast.FunctionDef)
+            and node.name == function_name
+        )
+    )
+    line_number = function.body[0].lineno
+    if (
+        isinstance(function.body[0], ast.Expr)
+        and isinstance(
+            function.body[0].value,
+            ast.Constant,
+        )
+        and isinstance(
+            function.body[0].value.value,
+            str,
+        )
+    ):
+        line_number = function.body[0].end_lineno + 1
+
+    lines = source.splitlines(keepends=True)
+    lines.insert(line_number - 1, insertion)
+    output = "".join(lines)
+    ast.parse(output)
+    return output
+
+
+CLIENT_METHOD = r'''
+    def _load_cluster_state(self) -> None:
+        server_msg = self.message_pool.get(
+            "server",
+            {},
+        )
+        mode = str(
+            os.environ.get(
+                "GCFL_BASE_CONTROL_MODE",
+                "original",
+            )
+        ).strip().lower()
+
+        # Original/local-init controls retain independent shared
+        # initialization in round 0. Common-init controls immediately
+        # overwrite graph_convs with the server bootstrap state.
+        if (
+            int(server_msg.get("round", 0)) <= 0
+            and mode
+            in {
+                "original",
+                "local_init_endpoint",
+            }
+        ):
+            return
+
+        mapping = (
+            server_msg.get(
+                "global_state_by_client"
+            )
+            or {}
+        )
+        state = self._state_for_client(
+            mapping,
+            self.client_id,
+        )
+
+        if state:
+            self.task.model.load_global_state_dict(
+                state
+            )
+'''
+
+SERVER_METHODS = r'''
+    def _configure_base_control(self) -> None:
+        self.base_control_mode = str(
+            os.environ.get(
+                "GCFL_BASE_CONTROL_MODE",
+                "original",
+            )
+        ).strip().lower()
+        allowed = {
+            "original",
+            "local_init_endpoint",
+            "common_init_forked",
+            "common_init_consuming",
+        }
+        if self.base_control_mode not in allowed:
+            raise ValueError(
+                "GCFL_BASE_CONTROL_MODE must be one of "
+                f"{sorted(allowed)}, got "
+                f"{self.base_control_mode!r}"
+            )
+
+        self.base_control_state_audit = (
+            str(
+                os.environ.get(
+                    "GCFL_BASE_CONTROL_STATE_AUDIT",
+                    "1",
+                )
+            ).strip().lower()
+            not in {
+                "0",
+                "false",
+                "no",
+                "off",
+            }
+        )
+
+        if self.base_control_mode in {
+            "common_init_forked",
+            "common_init_consuming",
+        }:
+            self._initialize_common_shared_state(
+                preserve_rng=(
+                    self.base_control_mode
+                    == "common_init_forked"
+                )
+            )
+
+    def _initialize_common_shared_state(
+        self,
+        preserve_rng: bool,
+    ) -> None:
+        from openfgl.flcore.gcfl_plus.models import (
+            CrossDomainGIN,
+        )
+
+        devices = []
+        if (
+            getattr(self.device, "type", "cpu")
+            == "cuda"
+        ):
+            index = self.device.index
+            if index is None:
+                index = torch.cuda.current_device()
+            devices = [int(index)]
+
+        def build_state():
+            model = CrossDomainGIN(
+                nhid=int(self.args.hid_dim),
+                nlayer=int(self.args.num_layers),
+            ).to(self.device)
+            state = {
+                name: parameter.detach().clone()
+                for name, parameter
+                in model.named_parameters()
+            }
+            if not state:
+                raise RuntimeError(
+                    "Common bootstrap state is empty"
+                )
+            if not all(
+                name.startswith("graph_convs.")
+                for name in state
+            ):
+                raise RuntimeError(
+                    "Common bootstrap contains "
+                    "non-graph-convolution parameters"
+                )
+            return state
+
+        if preserve_rng:
+            with torch.random.fork_rng(
+                devices=devices,
+                enabled=True,
+            ):
+                state = build_state()
+        else:
+            state = build_state()
+
+        self.global_state = clone_state(state)
+        self.shared_keys = list(state.keys())
+        self.state_by_client = {
+            client_id: clone_state(state)
+            for client_id
+            in range(self.num_clients)
+        }
+
+    def _write_base_control_state_audit(
+        self,
+    ) -> None:
+        if not self.base_control_state_audit:
+            return
+        if not self.state_by_client:
+            return
+
+        client_ids = sorted(
+            int(value)
+            for value in self.state_by_client
+        )
+        if len(client_ids) < 2:
+            return
+
+        vectors = {}
+        for client_id in client_ids:
+            state = self.state_by_client[
+                client_id
+            ]
+            parts = [
+                state[key]
+                .detach()
+                .float()
+                .cpu()
+                .reshape(-1)
+                for key in sorted(state)
+            ]
+            vectors[client_id] = torch.cat(
+                parts
+            )
+
+        distances = []
+        for first_index, first in enumerate(
+            client_ids
+        ):
+            for second in client_ids[
+                first_index + 1 :
+            ]:
+                first_vector = vectors[first]
+                second_vector = vectors[second]
+                denominator = max(
+                    float(
+                        torch.linalg.vector_norm(
+                            first_vector
+                        ).item()
+                    ),
+                    float(
+                        torch.linalg.vector_norm(
+                            second_vector
+                        ).item()
+                    ),
+                    1e-12,
+                )
+                distance = float(
+                    torch.linalg.vector_norm(
+                        first_vector
+                        - second_vector
+                    ).item()
+                    / denominator
+                )
+                distances.append(distance)
+
+        record = {
+            "round": int(self.round),
+            "mode": self.base_control_mode,
+            "client_count": len(client_ids),
+            "pair_count": len(distances),
+            "relative_state_distance_mean": float(
+                np.mean(distances)
+                if distances
+                else 0.0
+            ),
+            "relative_state_distance_max": float(
+                max(distances)
+                if distances
+                else 0.0
+            ),
+            "all_states_equal": bool(
+                max(distances, default=0.0)
+                <= 1e-12
+            ),
+        }
+
+        self._result_dir.mkdir(
+            parents=True,
+            exist_ok=True,
+        )
+        path = (
+            self._result_dir
+            / "gcfl_base_control_state_audit.jsonl"
+        )
+        with path.open(
+            "a",
+            encoding="utf-8",
+        ) as handle:
+            handle.write(
+                json.dumps(
+                    record,
+                    ensure_ascii=False,
+                    allow_nan=False,
+                )
+                + "\n"
+            )
+'''
+
+AGGREGATE_PREFIX = r'''
+        if (
+            self.base_control_mode
+            == "local_init_endpoint"
+        ):
+            # Retain independent client initialization only for local
+            # round-0 training, then synchronize every member of the
+            # single cluster to one sample-weighted endpoint.
+            output: Dict[int, TensorState] = {}
+
+            for cluster in self.cluster_indices:
+                total_samples = float(
+                    sum(
+                        int(
+                            messages[
+                                client_id
+                            ]["num_samples"]
+                        )
+                        for client_id in cluster
+                    )
+                )
+                if total_samples <= 0.0:
+                    raise RuntimeError(
+                        "Cluster has no samples"
+                    )
+
+                endpoint: TensorState = {}
+                for key in self.shared_keys:
+                    accumulator = None
+                    for client_id in cluster:
+                        weight = (
+                            float(
+                                messages[
+                                    client_id
+                                ]["num_samples"]
+                            )
+                            / total_samples
+                        )
+                        value = (
+                            messages[
+                                client_id
+                            ]["W"][key]
+                            + messages[
+                                client_id
+                            ]["dW"][key]
+                        ).detach()
+                        term = value * weight
+                        accumulator = (
+                            term.clone()
+                            if accumulator is None
+                            else accumulator + term
+                        )
+                    endpoint[key] = accumulator
+
+                for client_id in cluster:
+                    output[int(client_id)] = (
+                        clone_state(endpoint)
+                    )
+
+            return output
+
+'''
+
+CLIENT_DISPATCH_TEMPLATE = r'''
+    if args.fl_algorithm == "gcfl_plus_control":
+        from openfgl.flcore.gcfl_plus_control.client import (
+            {client_class},
+        )
+        return {client_class}(
+            args,
+            client_id,
+            data,
+            data_dir,
+            message_pool,
+            device,
+        )
+
+'''
+
+SERVER_DISPATCH_TEMPLATE = r'''
+    if args.fl_algorithm == "gcfl_plus_control":
+        from openfgl.flcore.gcfl_plus_control.server import (
+            {server_class},
+        )
+        return {server_class}(
+            args,
+            global_data,
+            data_dir,
+            message_pool,
+            device,
+        )
+
+'''
+
+
+def patch_client(
+    path: Path,
+    client_class: str,
+) -> None:
+    source = path.read_text(encoding="utf-8")
+    source = insert_after_future_import(
+        source,
+        "import os\n",
+    )
+    source = replace_method(
+        source,
+        client_class,
+        "_load_cluster_state",
+        CLIENT_METHOD,
+    )
+    path.write_text(source, encoding="utf-8")
+
+
+def patch_server(
+    path: Path,
+    server_class: str,
+) -> None:
+    source = path.read_text(encoding="utf-8")
+    source = insert_at_function_end(
+        source,
+        server_class,
+        "__init__",
+        "        self._configure_base_control()\n",
+    )
+    source = insert_class_methods_after(
+        source,
+        server_class,
+        "__init__",
+        SERVER_METHODS,
+    )
+
+    aggregate = function_node(
+        source,
+        server_class,
+        "_aggregate_cluster_states",
+    )
+    lines = source.splitlines(keepends=True)
+    body_line = aggregate.body[0].lineno
+    if (
+        isinstance(aggregate.body[0], ast.Expr)
+        and isinstance(
+            aggregate.body[0].value,
+            ast.Constant,
+        )
+        and isinstance(
+            aggregate.body[0].value.value,
+            str,
+        )
+    ):
+        body_line = aggregate.body[0].end_lineno + 1
+    lines.insert(body_line - 1, AGGREGATE_PREFIX)
+    source = "".join(lines)
+    ast.parse(source)
+
+    source = insert_after_assignment(
+        source,
+        server_class,
+        "execute",
+        "state_by_client",
+        "_aggregate_cluster_states",
+        "        self._write_base_control_state_audit()\n",
+    )
+    path.write_text(source, encoding="utf-8")
+
+
+def patch_basic_utils(
+    path: Path,
+    client_class: str,
+    server_class: str,
+) -> None:
+    source = path.read_text(encoding="utf-8")
+    if 'args.fl_algorithm == "gcfl_plus_control"' in source:
+        print("[ALREADY REGISTERED]", path)
+        return
+    source = insert_after_docstring(
+        source,
+        "load_client",
+        CLIENT_DISPATCH_TEMPLATE.format(
+            client_class=client_class
+        ),
+    )
+    source = insert_after_docstring(
+        source,
+        "load_server",
+        SERVER_DISPATCH_TEMPLATE.format(
+            server_class=server_class
+        ),
+    )
+    path.write_text(source, encoding="utf-8")
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument(
+        "--repo",
+        type=Path,
+        default=Path("."),
+    )
+    parser.add_argument(
+        "--force",
+        action="store_true",
+    )
+    args = parser.parse_args()
+    repo = args.repo.resolve()
+
+    source_package = repo / SOURCE_PACKAGE
+    target_package = repo / TARGET_PACKAGE
+    basic_utils = repo / BASIC_UTILS
+
+    if not source_package.is_dir():
+        raise FileNotFoundError(source_package)
+    if not basic_utils.is_file():
+        raise FileNotFoundError(basic_utils)
+
+    source_client = source_package / "client.py"
+    source_server = source_package / "server.py"
+    client_class = class_name(
+        source_client,
+        "BaseClient",
+    )
+    server_class = class_name(
+        source_server,
+        "BaseServer",
+    )
+
+    if target_package.exists():
+        if not args.force:
+            raise RuntimeError(
+                f"{target_package} already exists. "
+                "Use --force to rebuild it."
+            )
+        backup = target_package.with_name(
+            target_package.name
+            + ".before_rebuild"
+        )
+        if backup.exists():
+            shutil.rmtree(backup)
+        shutil.move(target_package, backup)
+        print("[BACKUP PACKAGE]", backup)
+
+    shutil.copytree(
+        source_package,
+        target_package,
+    )
+
+    backup_basic = basic_utils.with_name(
+        basic_utils.name
+        + ".before_gcfl_plus_control"
+    )
+    if not backup_basic.exists():
+        shutil.copy2(
+            basic_utils,
+            backup_basic,
+        )
+        print("[BACKUP]", backup_basic)
+
+    patch_client(
+        target_package / "client.py",
+        client_class,
+    )
+    patch_server(
+        target_package / "server.py",
+        server_class,
+    )
+    patch_basic_utils(
+        basic_utils,
+        client_class,
+        server_class,
+    )
+
+    init_path = target_package / "__init__.py"
+    init_path.write_text(
+        (
+            f"from openfgl.flcore.gcfl_plus_control.client "
+            f"import {client_class}\n"
+            f"from openfgl.flcore.gcfl_plus_control.server "
+            f"import {server_class}\n\n"
+            f"__all__ = "
+            f"[{client_class!r}, {server_class!r}]\n"
+        ),
+        encoding="utf-8",
+    )
+
+    for path in [
+        target_package / "client.py",
+        target_package / "server.py",
+        init_path,
+        basic_utils,
+    ]:
+        py_compile.compile(
+            str(path),
+            doraise=True,
+        )
+        print("[COMPILE PASS]", path)
+
+    print("[CLIENT CLASS]", client_class)
+    print("[SERVER CLASS]", server_class)
+    print(
+        "[OK] Registered --algorithm "
+        "gcfl_plus_control"
+    )
+
+
+if __name__ == "__main__":
+    main()

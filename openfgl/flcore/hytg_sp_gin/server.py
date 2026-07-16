@@ -26,7 +26,7 @@ from openfgl.flcore.hytg_sp_gin.utils import (
 
 
 class HyTGSPGINServer(BaseServer):
-    """Single-global-backbone server for graph spectral readout v2.0."""
+    """Single-global-backbone server for v2.1 independent-calibration readout."""
 
     def __init__(
         self,
@@ -102,6 +102,27 @@ class HyTGSPGINServer(BaseServer):
                 ),
             )
         )
+        self.gate_eval_source = str(
+            os.environ.get(
+                "SPECTRAL_GATE_EVAL_SOURCE",
+                getattr(
+                    args,
+                    "spectral_gate_eval_source",
+                    "calibration",
+                ),
+            )
+        ).strip().lower()
+        self.calibration_ratio = float(
+            os.environ.get(
+                "SPECTRAL_CALIBRATION_RATIO",
+                getattr(
+                    args,
+                    "spectral_calibration_ratio",
+                    0.2,
+                ),
+            )
+        )
+
         self.gate_tau = float(
             os.environ.get(
                 "SPECTRAL_GATE_TAU",
@@ -204,6 +225,18 @@ class HyTGSPGINServer(BaseServer):
             raise ValueError(
                 "SPECTRAL_GAMMA_MAX "
                 "must be in [0,1]"
+            )
+        if self.gate_eval_source not in {
+            "calibration",
+            "official_val",
+        }:
+            raise ValueError(
+                "SPECTRAL_GATE_EVAL_SOURCE must be "
+                "'calibration' or 'official_val'"
+            )
+        if not 0.0 < self.calibration_ratio < 1.0:
+            raise ValueError(
+                "SPECTRAL_CALIBRATION_RATIO must be in (0,1)"
             )
         if self.gate_tau <= 0.0:
             raise ValueError(
@@ -358,11 +391,11 @@ class HyTGSPGINServer(BaseServer):
             ),
             "personalization_scope": (
                 "decoupled_private_graph_multiscale_"
-                "lowrank_spectral_readout"
+                "lowrank_spectral_readout_v21_calibration"
             ),
             "aggregation_mode": (
                 "single_global_backbone_"
-                "private_graph_spectral_readout"
+                "private_graph_spectral_readout_v21_calibration"
             ),
             "spectral_gamma_cap_by_client": {
                 int(key): float(value)
@@ -393,6 +426,12 @@ class HyTGSPGINServer(BaseServer):
             ),
             "spectral_gamma_max": float(
                 self.gamma_max
+            ),
+            "spectral_gate_eval_source": str(
+                self.gate_eval_source
+            ),
+            "spectral_calibration_ratio": float(
+                self.calibration_ratio
             ),
             "spectral_gate_tau": float(
                 self.gate_tau
@@ -487,6 +526,24 @@ class HyTGSPGINServer(BaseServer):
                 raise RuntimeError(
                     "Invalid sample count from "
                     f"client {client_id}"
+                )
+
+            client_gate_source = str(
+                message.get(
+                    "spectral_gate_eval_source",
+                    self.gate_eval_source,
+                )
+            ).strip().lower()
+
+            if (
+                client_gate_source
+                != self.gate_eval_source
+            ):
+                raise RuntimeError(
+                    "Client/server gate protocol mismatch "
+                    f"for client {client_id}: "
+                    f"client={client_gate_source}, "
+                    f"server={self.gate_eval_source}"
                 )
 
             messages[client_id] = message
@@ -634,13 +691,19 @@ class HyTGSPGINServer(BaseServer):
             "rejected_splits": [],
             "aggregation_mode": (
                 "single_global_backbone_"
-                "private_graph_spectral_readout"
+                "private_graph_spectral_readout_v21_calibration"
             ),
             "spectral_center": (
                 self.spectral_center.tolist()
             ),
             "spectral_gate_scale": float(
                 self.spectral_gate_scale
+            ),
+            "spectral_gate_eval_source": str(
+                self.gate_eval_source
+            ),
+            "spectral_calibration_ratio": float(
+                self.calibration_ratio
             ),
             "spectral_readouts": [
                 {
@@ -669,6 +732,114 @@ class HyTGSPGINServer(BaseServer):
                         messages[client_id].get(
                             "spectral_accept_reason",
                             "",
+                        )
+                    ),
+                    "gate_eval_source": str(
+                        messages[client_id].get(
+                            "spectral_gate_eval_source",
+                            self.gate_eval_source,
+                        )
+                    ),
+                    "eval_split": str(
+                        messages[client_id].get(
+                            "spectral_eval_split",
+                            "",
+                        )
+                    ),
+                    "calibration_ratio": float(
+                        messages[client_id].get(
+                            "spectral_calibration_ratio",
+                            self.calibration_ratio,
+                        )
+                    ),
+                    "calibration_seed": int(
+                        messages[client_id].get(
+                            "spectral_calibration_seed",
+                            0,
+                        )
+                    ),
+                    "calibration_split_digest": str(
+                        messages[client_id].get(
+                            "spectral_calibration_split_digest",
+                            "",
+                        )
+                    ),
+                    "spectral_train_graph_count": int(
+                        messages[client_id].get(
+                            "spectral_train_graph_count",
+                            0,
+                        )
+                    ),
+                    "calibration_graph_count": int(
+                        messages[client_id].get(
+                            "spectral_calibration_graph_count",
+                            0,
+                        )
+                    ),
+                    "spectral_train_label_hist": dict(
+                        messages[client_id].get(
+                            "spectral_train_label_hist",
+                            {},
+                        )
+                    ),
+                    "calibration_label_hist": dict(
+                        messages[client_id].get(
+                            "spectral_calibration_label_hist",
+                            {},
+                        )
+                    ),
+                    "calibration_base_loss": float(
+                        messages[client_id].get(
+                            "spectral_calibration_base_loss",
+                            messages[client_id].get(
+                                "spectral_val_base_loss",
+                                0.0,
+                            ),
+                        )
+                    ),
+                    "calibration_best_loss": float(
+                        messages[client_id].get(
+                            "spectral_calibration_best_loss",
+                            messages[client_id].get(
+                                "spectral_val_best_loss",
+                                0.0,
+                            ),
+                        )
+                    ),
+                    "calibration_loss_relative_gain": float(
+                        messages[client_id].get(
+                            "spectral_calibration_loss_relative_gain",
+                            messages[client_id].get(
+                                "spectral_val_loss_relative_gain",
+                                0.0,
+                            ),
+                        )
+                    ),
+                    "calibration_base_macro_f1": float(
+                        messages[client_id].get(
+                            "spectral_calibration_base_macro_f1",
+                            messages[client_id].get(
+                                "spectral_val_base_macro_f1",
+                                0.0,
+                            ),
+                        )
+                    ),
+                    "calibration_best_macro_f1": float(
+                        messages[client_id].get(
+                            "spectral_calibration_best_macro_f1",
+                            messages[client_id].get(
+                                "spectral_val_best_macro_f1",
+                                0.0,
+                            ),
+                        )
+                    ),
+                    "calibration_macro_f1_gain": float(
+                        messages[client_id].get(
+                            "spectral_calibration_macro_f1_gain",
+                            messages[client_id].get(
+                                "spectral_val_macro_f1_gain",
+                                0.0,
+                            ),
                         )
                     ),
                     "val_base_loss": float(
