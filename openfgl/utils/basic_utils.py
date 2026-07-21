@@ -52,6 +52,72 @@ def load_client(args, client_id, data, data_dir, message_pool, device):
     Returns:
         An instance of a client class based on the federated learning algorithm specified.
     """
+    if args.fl_algorithm == "hytg_sp_gin_csa_source":
+        from openfgl.flcore.hytg_sp_gin_csa.source_client import (
+            HyTGSPGINCSASourceClient,
+        )
+        return HyTGSPGINCSASourceClient(
+            args, client_id, data, data_dir, message_pool, device,
+        )
+
+    if args.fl_algorithm == "hytg_sp_gin_csa_target":
+        from openfgl.flcore.hytg_sp_gin_csa.target_client import (
+            HyTGSPGINCSATargetClient,
+        )
+        return HyTGSPGINCSATargetClient(
+            args, client_id, data, data_dir, message_pool, device,
+        )
+
+    if args.fl_algorithm == "hytg_sp_gin_sos":
+        from openfgl.flcore.hytg_sp_gin_sos.client import (
+            HyTGSPGINSOSClient,
+        )
+        return HyTGSPGINSOSClient(
+            args, client_id, data, data_dir, message_pool, device,
+        )
+
+    if args.fl_algorithm == "hytg_sp_gin_fca":
+        from openfgl.flcore.hytg_sp_gin_fca.client import (
+            HyTGSPGINFCAClient,
+        )
+        return HyTGSPGINFCAClient(
+            args, client_id, data, data_dir, message_pool, device,
+        )
+
+    if args.fl_algorithm == "hytg_sp_gin_fcr":
+        from openfgl.flcore.hytg_sp_gin_fcr.client import (
+            HyTGSPGINFCRClient,
+        )
+        return HyTGSPGINFCRClient(
+            args, client_id, data, data_dir, message_pool, device,
+        )
+
+    if args.fl_algorithm == "hytg_sp_gin_psa":
+        from openfgl.flcore.hytg_sp_gin_psa.client import (
+            HyTGSPGINPSAClient,
+        )
+        return HyTGSPGINPSAClient(
+            args,
+            client_id,
+            data,
+            data_dir,
+            message_pool,
+            device,
+        )
+
+    if args.fl_algorithm == "hytg_sp_gin_gsp":
+        from openfgl.flcore.hytg_sp_gin_gsp.client import (
+            HyTGSPGINGSPClient,
+        )
+
+        return HyTGSPGINGSPClient(
+            args,
+            client_id,
+            data,
+            data_dir,
+            message_pool,
+            device,
+        )    
 
     if args.fl_algorithm == "hytg_sp_gin_soft_v21":
         from openfgl.flcore.hytg_sp_gin_soft_v21.client import (
@@ -86,6 +152,33 @@ def load_client(args, client_id, data, data_dir, message_pool, device):
             GCFLPlusClient,
         )
         return GCFLPlusClient(
+            args,
+            client_id,
+            data,
+            data_dir,
+            message_pool,
+            device,
+        )
+
+    if args.fl_algorithm == "hytg_sp_gin_fst":
+        from openfgl.flcore.hytg_sp_gin_fst.client import (
+            HyTGSPGINFSTClient,
+        )
+        return HyTGSPGINFSTClient(
+            args,
+            client_id,
+            data,
+            data_dir,
+            message_pool,
+            device,
+        )
+
+
+    if args.fl_algorithm == "hytg_sp_gin_sra":
+        from openfgl.flcore.hytg_sp_gin_sra.client import (
+            HyTGSPGINSRAClient,
+        )
+        return HyTGSPGINSRAClient(
             args,
             client_id,
             data,
@@ -192,6 +285,34 @@ def load_client(args, client_id, data, data_dir, message_pool, device):
     elif args.fl_algorithm == "fedsla":
         from openfgl.flcore.fedsla.client import FedSLAClient
         return FedSLAClient(args, client_id, data, data_dir, message_pool, device)
+    elif args.fl_algorithm == "hytg_sp_gin_ucr":
+        from openfgl.flcore.hytg_sp_gin_ucr.client import (
+            HyTGSPGINUCRClient,
+        )
+
+        return HyTGSPGINUCRClient(
+            args,
+            client_id,
+            data,
+            data_dir,
+            message_pool,
+            device,
+        ) 
+
+    elif args.fl_algorithm == "hytg_sp_gin_dsb":
+        from openfgl.flcore.hytg_sp_gin_dsb.client import (
+            HyTGSPGINDSBClient,
+        )
+
+        return HyTGSPGINDSBClient(
+            args,
+            client_id,
+            data,
+            data_dir,
+            message_pool,
+            device,
+        )
+    
     elif args.fl_algorithm == "fedssp":
         from openfgl.flcore.fedssp.client import FedSSPClient
         return FedSSPClient(
@@ -228,6 +349,96 @@ def load_server(args, global_data, data_dir, message_pool, device):
     Returns:
         An instance of a server class based on the federated learning algorithm specified.
     """
+    if args.fl_algorithm == "hytg_sp_gin_csa_source":
+        from openfgl.flcore.hytg_sp_gin_csa.source_server import (
+            HyTGSPGINCSASourceServer,
+        )
+        return HyTGSPGINCSASourceServer(
+            args, global_data, data_dir, message_pool, device,
+        )
+
+    if args.fl_algorithm == "hytg_sp_gin_csa_target":
+        from openfgl.flcore.hytg_sp_gin_csa.target_server import (
+            HyTGSPGINCSATargetServer,
+        )
+        return HyTGSPGINCSATargetServer(
+            args, global_data, data_dir, message_pool, device,
+        )
+
+    if args.fl_algorithm == "hytg_sp_gin_sos":
+        from openfgl.flcore.hytg_sp_gin_sos.server import (
+            HyTGSPGINSOSServer,
+        )
+        return HyTGSPGINSOSServer(
+            args, global_data, data_dir, message_pool, device,
+        )
+
+    if args.fl_algorithm == "hytg_sp_gin_fca":
+        from openfgl.flcore.hytg_sp_gin_fca.server import (
+            HyTGSPGINFCAServer,
+        )
+        return HyTGSPGINFCAServer(
+            args, global_data, data_dir, message_pool, device,
+        )
+
+    if args.fl_algorithm == "hytg_sp_gin_fcr":
+        from openfgl.flcore.hytg_sp_gin_fcr.server import (
+            HyTGSPGINFCRServer,
+        )
+        return HyTGSPGINFCRServer(
+            args, global_data, data_dir, message_pool, device,
+        )
+
+    if args.fl_algorithm == "hytg_sp_gin_psa":
+        from openfgl.flcore.hytg_sp_gin_psa.server import (
+            HyTGSPGINPSAServer,
+        )
+        return HyTGSPGINPSAServer(
+            args,
+            global_data,
+            data_dir,
+            message_pool,
+            device,
+        )
+
+    if args.fl_algorithm == "hytg_sp_gin_gsp":
+        from openfgl.flcore.hytg_sp_gin_gsp.server import (
+            HyTGSPGINGSPServer,
+        )
+
+        return HyTGSPGINGSPServer(
+            args,
+            global_data,
+            data_dir,
+            message_pool,
+            device,
+        )
+
+    if args.fl_algorithm == "hytg_sp_gin_ucr":
+        from openfgl.flcore.hytg_sp_gin_ucr.server import (
+            HyTGSPGINUCRServer,
+        )
+
+        return HyTGSPGINUCRServer(
+            args,
+            global_data,
+            data_dir,
+            message_pool,
+            device,
+        )
+
+    if args.fl_algorithm == "hytg_sp_gin_dsb":
+        from openfgl.flcore.hytg_sp_gin_dsb.server import (
+            HyTGSPGINDSBServer,
+        )
+
+        return HyTGSPGINDSBServer(
+            args,
+            global_data,
+            data_dir,
+            message_pool,
+            device,
+        )
 
     if args.fl_algorithm == "hytg_sp_gin_soft_v21":
         from openfgl.flcore.hytg_sp_gin_soft_v21.server import (
@@ -260,6 +471,31 @@ def load_server(args, global_data, data_dir, message_pool, device):
             GCFLPlusServer,
         )
         return GCFLPlusServer(
+            args,
+            global_data,
+            data_dir,
+            message_pool,
+            device,
+        )
+
+    if args.fl_algorithm == "hytg_sp_gin_fst":
+        from openfgl.flcore.hytg_sp_gin_fst.server import (
+            HyTGSPGINFSTServer,
+        )
+        return HyTGSPGINFSTServer(
+            args,
+            global_data,
+            data_dir,
+            message_pool,
+            device,
+        )
+
+
+    if args.fl_algorithm == "hytg_sp_gin_sra":
+        from openfgl.flcore.hytg_sp_gin_sra.server import (
+            HyTGSPGINSRAServer,
+        )
+        return HyTGSPGINSRAServer(
             args,
             global_data,
             data_dir,

@@ -1,0 +1,251 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
+cd "$(dirname "$0")/.."
+
+GPU="${GPU:-0}"
+USE_CUDA="${USE_CUDA:-1}"
+PYTHON_BIN="${PYTHON_BIN:-$(which python)}"
+DATASET="${DATASET:-PROTEINS}"
+CLIENTS="${CLIENTS:-10}"
+SEED="${SEED:-0}"
+ROUNDS="${ROUNDS:-30}"
+PREFIX="${PREFIX:-dsb_stage}"
+FORCE="${FORCE:-0}"
+RESULT_ROOT="${RESULT_ROOT:-./results}"
+SPLIT_DIR="${SPLIT_DIR:-./results/canonical_splits}"
+SPLIT_FILE="${SPLIT_FILE:-${SPLIT_DIR}/topo_${DATASET}${CLIENTS}_seed${SEED}.json}"
+ALGORITHM="${ALGORITHM:-hytg_sp_gin_dsb}"
+
+if [[ "${ALGORITHM}" != "hytg_sp_gin" ]] && \
+   [[ "${ALGORITHM}" != "hytg_sp_gin_dsb" ]]; then
+  echo "[FATAL] Unsupported ALGORITHM=${ALGORITHM}" >&2
+  exit 1
+fi
+
+GLOBAL_EPOCHS="${GLOBAL_EPOCHS:-5}"
+ADAPTER_EPOCHS="${ADAPTER_EPOCHS:-0}"
+HYTG_MODE="${HYTG_MODE:-cluster_only}"
+HYTG_UTILITY_ENABLED="${HYTG_UTILITY_ENABLED:-0}"
+BATCH_SIZE="${BATCH_SIZE:-32}"
+HID_DIM="${HID_DIM:-64}"
+NUM_LAYERS="${NUM_LAYERS:-2}"
+DROPOUT="${DROPOUT:-0.5}"
+LOCAL_LR="${LOCAL_LR:-0.001}"
+WEIGHT_DECAY="${WEIGHT_DECAY:-0.0005}"
+GRAPH_DATA_ON_CPU="${GRAPH_DATA_ON_CPU:-1}"
+CACHE_GRAPH_BATCHES="${CACHE_GRAPH_BATCHES:-1}"
+
+SP_K="${SP_K:-7}"
+SP_EPS="${SP_EPS:-0.00000001}"
+SP_FEATURE_NORM="${SP_FEATURE_NORM:-graph_fro}"
+SP_SIGNATURE_MODE="${SP_SIGNATURE_MODE:-log_delta}"
+SP_MAX_BATCHES="${SP_MAX_BATCHES:-0}"
+
+HYTG_SEQ_LENGTH="${HYTG_SEQ_LENGTH:-5}"
+HYTG_SPLIT_START="${HYTG_SPLIT_START:-5}"
+HYTG_SPLIT_DISPERSION="${HYTG_SPLIT_DISPERSION:-0.35}"
+HYTG_SPLIT_GAIN_MIN="${HYTG_SPLIT_GAIN_MIN:-0.10}"
+HYTG_MIN_CLUSTER_SIZE="${HYTG_MIN_CLUSTER_SIZE:-2}"
+HYTG_MAX_CLUSTERS="${HYTG_MAX_CLUSTERS:-1}"
+HYTG_STANDARDIZE="${HYTG_STANDARDIZE:-0}"
+
+SPECTRAL_READOUT_K="${SPECTRAL_READOUT_K:-5}"
+SPECTRAL_READOUT_RANK="${SPECTRAL_READOUT_RANK:-2}"
+SPECTRAL_GAMMA_MAX="${SPECTRAL_GAMMA_MAX:-0.2}"
+SPECTRAL_MAX_RESIDUAL_RATIO="${SPECTRAL_MAX_RESIDUAL_RATIO:-1.0}"
+SPECTRAL_GATE_TAU="${SPECTRAL_GATE_TAU:-1.0}"
+SPECTRAL_GATE_START_ROUND="${SPECTRAL_GATE_START_ROUND:-1}"
+SPECTRAL_GATE_MIN_SCALE="${SPECTRAL_GATE_MIN_SCALE:-1e-8}"
+SPECTRAL_GAMMA_CANDIDATES="${SPECTRAL_GAMMA_CANDIDATES:-0,0.25,0.5,1.0}"
+SPECTRAL_EPOCHS="${SPECTRAL_EPOCHS:-2}"
+SPECTRAL_LR="${SPECTRAL_LR:-0.005}"
+SPECTRAL_WEIGHT_DECAY="${SPECTRAL_WEIGHT_DECAY:-0.0001}"
+SPECTRAL_TRAIN_MAX_BATCHES="${SPECTRAL_TRAIN_MAX_BATCHES:-0}"
+SPECTRAL_GATE_EVAL_SOURCE="${SPECTRAL_GATE_EVAL_SOURCE:-calibration}"
+SPECTRAL_CALIBRATION_RATIO="${SPECTRAL_CALIBRATION_RATIO:-0.2}"
+SPECTRAL_CALIBRATION_SEED_OFFSET="${SPECTRAL_CALIBRATION_SEED_OFFSET:-410003}"
+SPECTRAL_CALIBRATION_MIN_GRAPHS="${SPECTRAL_CALIBRATION_MIN_GRAPHS:-2}"
+SPECTRAL_CALIBRATION_MAX_BATCHES="${SPECTRAL_CALIBRATION_MAX_BATCHES:-0}"
+SPECTRAL_VAL_MAX_BATCHES="${SPECTRAL_VAL_MAX_BATCHES:-0}"
+SPECTRAL_F1_MARGIN="${SPECTRAL_F1_MARGIN:-0.005}"
+SPECTRAL_F1_TOLERANCE="${SPECTRAL_F1_TOLERANCE:-1e-12}"
+SPECTRAL_LOSS_MARGIN="${SPECTRAL_LOSS_MARGIN:-0.001}"
+SPECTRAL_GAIN_EMA_MU="${SPECTRAL_GAIN_EMA_MU:-0.8}"
+SPECTRAL_F1_EMA_MARGIN="${SPECTRAL_F1_EMA_MARGIN:-0.001}"
+SPECTRAL_LOSS_EMA_MARGIN="${SPECTRAL_LOSS_EMA_MARGIN:-0.0005}"
+
+DSB_MODE="${DSB_MODE:-probe}"
+DSB_WARMUP_ROUNDS="${DSB_WARMUP_ROUNDS:-10}"
+DSB_PROBE_EVERY="${DSB_PROBE_EVERY:-5}"
+DSB_DIAGNOSTIC_GAMMA="${DSB_DIAGNOSTIC_GAMMA:-0.20}"
+DSB_BLEND_CANDIDATES="${DSB_BLEND_CANDIDATES:-0.25,0.5,0.75,1.0}"
+DSB_BASIS_EMA="${DSB_BASIS_EMA:-0.9}"
+DSB_LCB_Z="${DSB_LCB_Z:-1.0}"
+DSB_GAIN_MARGIN="${DSB_GAIN_MARGIN:-0.0001}"
+DSB_F1_TOLERANCE="${DSB_F1_TOLERANCE:-1e-12}"
+DSB_PAIR_PROBE="${DSB_PAIR_PROBE:-1}"
+DSB_PAIR_PROBE_MAX_SOURCES="${DSB_PAIR_PROBE_MAX_SOURCES:-0}"
+DSB_UPLOAD_CHANNEL_LOADING_PROBE="${DSB_UPLOAD_CHANNEL_LOADING_PROBE:-1}"
+DSB_DEBUG_SEND_FACTOR_BANK="${DSB_DEBUG_SEND_FACTOR_BANK:-1}"
+
+DATASET_LOWER="$(
+  printf '%s' "${DATASET}" |
+  tr '[:upper:]' '[:lower:]'
+)"
+
+if [[ "${ALGORITHM}" == "hytg_sp_gin" ]]; then
+  EXP="${PREFIX}_${DATASET_LOWER}_hytg_sp_gin_${ROUNDS}r"
+else
+  EXP="${PREFIX}_${DATASET_LOWER}_hytg_sp_gin_dsb_${DSB_MODE}_${ROUNDS}r"
+fi
+
+RESULT_DIR="${RESULT_ROOT}/${EXP}_seed_${SEED}"
+LOG_FILE="${EXP}_seed${SEED}.log"
+
+if [[ ! -f "${SPLIT_FILE}" ]]; then
+  echo "[FATAL] Missing split: ${SPLIT_FILE}" >&2
+  exit 1
+fi
+
+if [[ "${FORCE}" == "1" ]]; then
+  rm -rf "${RESULT_DIR}"
+elif [[ -f "${RESULT_DIR}/metrics.csv" ]]; then
+  echo "[SKIP] Existing result: ${RESULT_DIR}"
+  exit 0
+fi
+
+echo "============================================================"
+echo "HyTG-SP-GIN / DSB unified runner"
+echo "algorithm=${ALGORITHM}"
+echo "dataset=${DATASET} clients=${CLIENTS} seed=${SEED}"
+echo "rounds=${ROUNDS} global_epochs=${GLOBAL_EPOCHS}"
+echo "adapter_epochs=${ADAPTER_EPOCHS}"
+echo "hytg_mode=${HYTG_MODE}"
+echo "hytg_utility_enabled=${HYTG_UTILITY_ENABLED}"
+echo "dsb_mode=${DSB_MODE}"
+echo "warmup=${DSB_WARMUP_ROUNDS} every=${DSB_PROBE_EVERY}"
+echo "basis_ema=${DSB_BASIS_EMA}"
+echo "split=${SPLIT_FILE}"
+echo "output=${RESULT_DIR}"
+echo "============================================================"
+
+PYTHONHASHSEED="${SEED}" \
+CUBLAS_WORKSPACE_CONFIG=:4096:8 \
+OMP_NUM_THREADS=1 \
+MKL_NUM_THREADS=1 \
+SPECTRAL_READOUT_K="${SPECTRAL_READOUT_K}" \
+SPECTRAL_READOUT_RANK="${SPECTRAL_READOUT_RANK}" \
+SPECTRAL_GAMMA_MAX="${SPECTRAL_GAMMA_MAX}" \
+SPECTRAL_MAX_RESIDUAL_RATIO="${SPECTRAL_MAX_RESIDUAL_RATIO}" \
+SPECTRAL_GATE_TAU="${SPECTRAL_GATE_TAU}" \
+SPECTRAL_GATE_START_ROUND="${SPECTRAL_GATE_START_ROUND}" \
+SPECTRAL_GATE_MIN_SCALE="${SPECTRAL_GATE_MIN_SCALE}" \
+SPECTRAL_GAMMA_CANDIDATES="${SPECTRAL_GAMMA_CANDIDATES}" \
+SPECTRAL_EPOCHS="${SPECTRAL_EPOCHS}" \
+SPECTRAL_LR="${SPECTRAL_LR}" \
+SPECTRAL_WEIGHT_DECAY="${SPECTRAL_WEIGHT_DECAY}" \
+SPECTRAL_TRAIN_MAX_BATCHES="${SPECTRAL_TRAIN_MAX_BATCHES}" \
+SPECTRAL_GATE_EVAL_SOURCE="${SPECTRAL_GATE_EVAL_SOURCE}" \
+SPECTRAL_CALIBRATION_RATIO="${SPECTRAL_CALIBRATION_RATIO}" \
+SPECTRAL_CALIBRATION_SEED_OFFSET="${SPECTRAL_CALIBRATION_SEED_OFFSET}" \
+SPECTRAL_CALIBRATION_MIN_GRAPHS="${SPECTRAL_CALIBRATION_MIN_GRAPHS}" \
+SPECTRAL_CALIBRATION_MAX_BATCHES="${SPECTRAL_CALIBRATION_MAX_BATCHES}" \
+SPECTRAL_VAL_MAX_BATCHES="${SPECTRAL_VAL_MAX_BATCHES}" \
+SPECTRAL_F1_MARGIN="${SPECTRAL_F1_MARGIN}" \
+SPECTRAL_F1_TOLERANCE="${SPECTRAL_F1_TOLERANCE}" \
+SPECTRAL_LOSS_MARGIN="${SPECTRAL_LOSS_MARGIN}" \
+SPECTRAL_GAIN_EMA_MU="${SPECTRAL_GAIN_EMA_MU}" \
+SPECTRAL_F1_EMA_MARGIN="${SPECTRAL_F1_EMA_MARGIN}" \
+SPECTRAL_LOSS_EMA_MARGIN="${SPECTRAL_LOSS_EMA_MARGIN}" \
+DSB_MODE="${DSB_MODE}" \
+DSB_WARMUP_ROUNDS="${DSB_WARMUP_ROUNDS}" \
+DSB_PROBE_EVERY="${DSB_PROBE_EVERY}" \
+DSB_DIAGNOSTIC_GAMMA="${DSB_DIAGNOSTIC_GAMMA}" \
+DSB_BLEND_CANDIDATES="${DSB_BLEND_CANDIDATES}" \
+DSB_BASIS_EMA="${DSB_BASIS_EMA}" \
+DSB_LCB_Z="${DSB_LCB_Z}" \
+DSB_GAIN_MARGIN="${DSB_GAIN_MARGIN}" \
+DSB_F1_TOLERANCE="${DSB_F1_TOLERANCE}" \
+DSB_PAIR_PROBE="${DSB_PAIR_PROBE}" \
+DSB_PAIR_PROBE_MAX_SOURCES="${DSB_PAIR_PROBE_MAX_SOURCES}" \
+DSB_UPLOAD_CHANNEL_LOADING_PROBE="${DSB_UPLOAD_CHANNEL_LOADING_PROBE}" \
+DSB_DEBUG_SEND_FACTOR_BANK="${DSB_DEBUG_SEND_FACTOR_BANK}" \
+"${PYTHON_BIN}" run_exp.py \
+  --exp "${EXP}" \
+  --seed "${SEED}" \
+  --split_file "${SPLIT_FILE}" \
+  --result_root "${RESULT_ROOT}" \
+  --use_cuda "${USE_CUDA}" \
+  --gpuid "${GPU}" \
+  --scenario graph_fl \
+  --task graph_cls \
+  --dataset "${DATASET}" \
+  --simulation graph_fl_topology_skew \
+  --clients "${CLIENTS}" \
+  --split 0.6-0.2-0.2 \
+  --train_val_test 0.6-0.2-0.2 \
+  --algorithm "${ALGORITHM}" \
+  --model gin \
+  --rounds "${ROUNDS}" \
+  --client_frac 1.0 \
+  --global_epochs "${GLOBAL_EPOCHS}" \
+  --adapter_epochs "${ADAPTER_EPOCHS}" \
+  --hytg_mode "${HYTG_MODE}" \
+  --hytg_utility_enabled "${HYTG_UTILITY_ENABLED}" \
+  --batch_size "${BATCH_SIZE}" \
+  --hid_dim "${HID_DIM}" \
+  --num_layers "${NUM_LAYERS}" \
+  --dropout "${DROPOUT}" \
+  --local_lr "${LOCAL_LR}" \
+  --weight_decay "${WEIGHT_DECAY}" \
+  --agg_weight sample \
+  --graph_data_on_cpu "${GRAPH_DATA_ON_CPU}" \
+  --cache_graph_batches "${CACHE_GRAPH_BATCHES}" \
+  --sp_k "${SP_K}" \
+  --sp_eps "${SP_EPS}" \
+  --sp_feature_norm "${SP_FEATURE_NORM}" \
+  --sp_signature_mode "${SP_SIGNATURE_MODE}" \
+  --sp_max_batches "${SP_MAX_BATCHES}" \
+  --hytg_seq_length "${HYTG_SEQ_LENGTH}" \
+  --hytg_split_start "${HYTG_SPLIT_START}" \
+  --hytg_split_dispersion "${HYTG_SPLIT_DISPERSION}" \
+  --hytg_split_gain_min "${HYTG_SPLIT_GAIN_MIN}" \
+  --hytg_min_cluster_size "${HYTG_MIN_CLUSTER_SIZE}" \
+  --hytg_max_clusters "${HYTG_MAX_CLUSTERS}" \
+  --hytg_standardize "${HYTG_STANDARDIZE}" \
+  --hytg_common_init 1 \
+  2>&1 | tee "${LOG_FILE}"
+
+for required in \
+  "${RESULT_DIR}/metrics.csv" \
+  "${RESULT_DIR}/client_metrics.csv" \
+  "${RESULT_DIR}/hytg_clusters.jsonl"
+do
+  if [[ ! -f "${required}" ]]; then
+    echo "[FATAL] Missing output: ${required}" >&2
+    exit 2
+  fi
+done
+
+if [[ "${ALGORITHM}" == "hytg_sp_gin_dsb" ]] && \
+   [[ "${DSB_MODE}" != "off" ]] && \
+   (( ROUNDS >= DSB_WARMUP_ROUNDS )); then
+  if [[ ! -f "${RESULT_DIR}/dsb_basis.jsonl" ]]; then
+    echo "[FATAL] Missing DSB log: ${RESULT_DIR}/dsb_basis.jsonl" >&2
+    exit 3
+  fi
+fi
+
+if grep -niE \
+  'Traceback|RuntimeError|ValueError|KeyError|ZeroDivisionError|AttributeError' \
+  "${LOG_FILE}" >/dev/null 2>&1
+then
+  echo "[FATAL] Exception token found in log" >&2
+  grep -niE \
+    'Traceback|RuntimeError|ValueError|KeyError|ZeroDivisionError|AttributeError' \
+    "${LOG_FILE}" || true
+  exit 4
+fi
+
+echo "[DONE] ${RESULT_DIR}"

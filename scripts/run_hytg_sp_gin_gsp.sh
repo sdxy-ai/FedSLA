@@ -1,0 +1,223 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
+# Required by PyTorch deterministic CUDA GEMM.
+export CUBLAS_WORKSPACE_CONFIG="${CUBLAS_WORKSPACE_CONFIG:-:4096:8}"
+
+GPU="${GPU:-0}"
+USE_CUDA="${USE_CUDA:-1}"
+PYTHON_BIN="${PYTHON_BIN:-$(which python)}"
+
+DATASET="${DATASET:-PROTEINS}"
+CLIENTS="${CLIENTS:-10}"
+SEED="${SEED:-0}"
+ROUNDS="${ROUNDS:-30}"
+PREFIX="${PREFIX:-gsp_manual}"
+ALGORITHM="${ALGORITHM:-hytg_sp_gin_gsp}"
+GSP_MODE="${GSP_MODE:-off}"
+GSP_TAG="${GSP_TAG:-${GSP_MODE}}"
+FORCE="${FORCE:-0}"
+
+RESULT_ROOT="${RESULT_ROOT:-./results}"
+SPLIT_DIR="${SPLIT_DIR:-./results/canonical_splits}"
+SPLIT_FILE="${SPLIT_FILE:-${SPLIT_DIR}/topo_${DATASET}${CLIENTS}_seed${SEED}.json}"
+
+GLOBAL_EPOCHS="${GLOBAL_EPOCHS:-5}"
+BATCH_SIZE="${BATCH_SIZE:-32}"
+HID_DIM="${HID_DIM:-64}"
+NUM_LAYERS="${NUM_LAYERS:-2}"
+DROPOUT="${DROPOUT:-0.5}"
+LOCAL_LR="${LOCAL_LR:-0.001}"
+WEIGHT_DECAY="${WEIGHT_DECAY:-0.0005}"
+
+SP_K="${SP_K:-7}"
+SP_EPS="${SP_EPS:-1e-8}"
+SP_FEATURE_NORM="${SP_FEATURE_NORM:-graph_fro}"
+SP_SIGNATURE_MODE="${SP_SIGNATURE_MODE:-log_delta}"
+SP_MAX_BATCHES="${SP_MAX_BATCHES:-0}"
+
+HYTG_SEQ_LENGTH="${HYTG_SEQ_LENGTH:-5}"
+HYTG_SPLIT_START="${HYTG_SPLIT_START:-5}"
+HYTG_SPLIT_DISPERSION="${HYTG_SPLIT_DISPERSION:-0.35}"
+HYTG_SPLIT_GAIN_MIN="${HYTG_SPLIT_GAIN_MIN:-0.10}"
+HYTG_MIN_CLUSTER_SIZE="${HYTG_MIN_CLUSTER_SIZE:-2}"
+HYTG_MAX_CLUSTERS="${HYTG_MAX_CLUSTERS:-1}"
+HYTG_STANDARDIZE="${HYTG_STANDARDIZE:-0}"
+
+# Parent private spectral protocol. These are held fixed across all GSP arms.
+SPECTRAL_READOUT_K="${SPECTRAL_READOUT_K:-5}"
+SPECTRAL_READOUT_RANK="${SPECTRAL_READOUT_RANK:-2}"
+SPECTRAL_GAMMA_MAX="${SPECTRAL_GAMMA_MAX:-0.2}"
+SPECTRAL_MAX_RESIDUAL_RATIO="${SPECTRAL_MAX_RESIDUAL_RATIO:-1.0}"
+SPECTRAL_GAMMA_CANDIDATES="${SPECTRAL_GAMMA_CANDIDATES:-0,0.25,0.5,1.0}"
+SPECTRAL_EPOCHS="${SPECTRAL_EPOCHS:-2}"
+SPECTRAL_LR="${SPECTRAL_LR:-0.005}"
+SPECTRAL_WEIGHT_DECAY="${SPECTRAL_WEIGHT_DECAY:-0.0001}"
+SPECTRAL_TRAIN_MAX_BATCHES="${SPECTRAL_TRAIN_MAX_BATCHES:-0}"
+SPECTRAL_VAL_MAX_BATCHES="${SPECTRAL_VAL_MAX_BATCHES:-0}"
+SPECTRAL_GATE_EVAL_SOURCE="${SPECTRAL_GATE_EVAL_SOURCE:-calibration}"
+SPECTRAL_CALIBRATION_RATIO="${SPECTRAL_CALIBRATION_RATIO:-0.2}"
+SPECTRAL_CALIBRATION_SEED_OFFSET="${SPECTRAL_CALIBRATION_SEED_OFFSET:-410003}"
+SPECTRAL_CALIBRATION_MIN_GRAPHS="${SPECTRAL_CALIBRATION_MIN_GRAPHS:-2}"
+SPECTRAL_CALIBRATION_MAX_BATCHES="${SPECTRAL_CALIBRATION_MAX_BATCHES:-0}"
+SPECTRAL_F1_MARGIN="${SPECTRAL_F1_MARGIN:-0.005}"
+SPECTRAL_F1_TOLERANCE="${SPECTRAL_F1_TOLERANCE:-1e-12}"
+SPECTRAL_LOSS_MARGIN="${SPECTRAL_LOSS_MARGIN:-0.001}"
+SPECTRAL_GAIN_EMA_MU="${SPECTRAL_GAIN_EMA_MU:-0.8}"
+SPECTRAL_F1_EMA_MARGIN="${SPECTRAL_F1_EMA_MARGIN:-0.001}"
+SPECTRAL_LOSS_EMA_MARGIN="${SPECTRAL_LOSS_EMA_MARGIN:-0.0005}"
+
+# GSP controls.
+GSP_NUM_EXPERTS="${GSP_NUM_EXPERTS:-3}"
+GSP_EXPERT_RANK="${GSP_EXPERT_RANK:-1}"
+GSP_ROUTER_HIDDEN="${GSP_ROUTER_HIDDEN:-16}"
+GSP_EXPERT_STRENGTH="${GSP_EXPERT_STRENGTH:-0.25}"
+GSP_TEMPERATURE="${GSP_TEMPERATURE:-0.5}"
+GSP_ROUTER_MODE="${GSP_ROUTER_MODE:-spectral}"
+GSP_PROBE_WARMUP="${GSP_PROBE_WARMUP:-10}"
+GSP_PROBE_EVERY="${GSP_PROBE_EVERY:-5}"
+GSP_PROBE_GAMMA_MAX="${GSP_PROBE_GAMMA_MAX:-0.2}"
+GSP_PROBE_GAMMA_CANDIDATES="${GSP_PROBE_GAMMA_CANDIDATES:-0,0.25,0.5,1.0}"
+GSP_LOG_MAX_BATCHES="${GSP_LOG_MAX_BATCHES:-0}"
+GSP_DIAGNOSTIC_GAMMA="${GSP_DIAGNOSTIC_GAMMA:-0.2}"
+
+DATASET_LOWER="$(printf '%s' "${DATASET}" | tr '[:upper:]' '[:lower:]')"
+EXP="${PREFIX}_${DATASET_LOWER}_${ALGORITHM}_${GSP_TAG}_${ROUNDS}r"
+RESULT_DIR="${RESULT_ROOT}/${EXP}_seed_${SEED}"
+LOG_DIR="${RESULT_ROOT}/logs_gsp"
+LOG_FILE="${LOG_DIR}/${EXP}_seed_${SEED}.log"
+
+mkdir -p "${LOG_DIR}"
+
+if [[ ! -f "${SPLIT_FILE}" ]]; then
+  echo "[FATAL] Missing canonical split: ${SPLIT_FILE}" >&2
+  exit 2
+fi
+
+if [[ -d "${RESULT_DIR}" && "${FORCE}" == "1" ]]; then
+  mv "${RESULT_DIR}" "${RESULT_DIR}.archive_$(date +%Y%m%d_%H%M%S)"
+fi
+
+if [[ -f "${RESULT_DIR}/metrics.csv" && "${FORCE}" != "1" ]]; then
+  echo "[SKIP COMPLETE] ${RESULT_DIR}"
+  exit 0
+fi
+
+echo "================================================================"
+echo "CUBLAS_WORKSPACE_CONFIG=${CUBLAS_WORKSPACE_CONFIG}"
+echo "FedSLA-GSP experiment"
+echo "dataset=${DATASET} clients=${CLIENTS} seed=${SEED} rounds=${ROUNDS}"
+echo "algorithm=${ALGORITHM} mode=${GSP_MODE} router=${GSP_ROUTER_MODE}"
+echo "experts=${GSP_NUM_EXPERTS} rank=${GSP_EXPERT_RANK} strength=${GSP_EXPERT_STRENGTH}"
+echo "split=${SPLIT_FILE}"
+echo "output=${RESULT_DIR}"
+echo "================================================================"
+
+set +e
+PYTHONHASHSEED="${SEED}" \
+SPECTRAL_READOUT_K="${SPECTRAL_READOUT_K}" \
+SPECTRAL_READOUT_RANK="${SPECTRAL_READOUT_RANK}" \
+SPECTRAL_GAMMA_MAX="${SPECTRAL_GAMMA_MAX}" \
+SPECTRAL_MAX_RESIDUAL_RATIO="${SPECTRAL_MAX_RESIDUAL_RATIO}" \
+SPECTRAL_GAMMA_CANDIDATES="${SPECTRAL_GAMMA_CANDIDATES}" \
+SPECTRAL_EPOCHS="${SPECTRAL_EPOCHS}" \
+SPECTRAL_LR="${SPECTRAL_LR}" \
+SPECTRAL_WEIGHT_DECAY="${SPECTRAL_WEIGHT_DECAY}" \
+SPECTRAL_TRAIN_MAX_BATCHES="${SPECTRAL_TRAIN_MAX_BATCHES}" \
+SPECTRAL_VAL_MAX_BATCHES="${SPECTRAL_VAL_MAX_BATCHES}" \
+SPECTRAL_GATE_EVAL_SOURCE="${SPECTRAL_GATE_EVAL_SOURCE}" \
+SPECTRAL_CALIBRATION_RATIO="${SPECTRAL_CALIBRATION_RATIO}" \
+SPECTRAL_CALIBRATION_SEED_OFFSET="${SPECTRAL_CALIBRATION_SEED_OFFSET}" \
+SPECTRAL_CALIBRATION_MIN_GRAPHS="${SPECTRAL_CALIBRATION_MIN_GRAPHS}" \
+SPECTRAL_CALIBRATION_MAX_BATCHES="${SPECTRAL_CALIBRATION_MAX_BATCHES}" \
+SPECTRAL_F1_MARGIN="${SPECTRAL_F1_MARGIN}" \
+SPECTRAL_F1_TOLERANCE="${SPECTRAL_F1_TOLERANCE}" \
+SPECTRAL_LOSS_MARGIN="${SPECTRAL_LOSS_MARGIN}" \
+SPECTRAL_GAIN_EMA_MU="${SPECTRAL_GAIN_EMA_MU}" \
+SPECTRAL_F1_EMA_MARGIN="${SPECTRAL_F1_EMA_MARGIN}" \
+SPECTRAL_LOSS_EMA_MARGIN="${SPECTRAL_LOSS_EMA_MARGIN}" \
+GSP_MODE="${GSP_MODE}" \
+GSP_NUM_EXPERTS="${GSP_NUM_EXPERTS}" \
+GSP_EXPERT_RANK="${GSP_EXPERT_RANK}" \
+GSP_ROUTER_HIDDEN="${GSP_ROUTER_HIDDEN}" \
+GSP_EXPERT_STRENGTH="${GSP_EXPERT_STRENGTH}" \
+GSP_TEMPERATURE="${GSP_TEMPERATURE}" \
+GSP_ROUTER_MODE="${GSP_ROUTER_MODE}" \
+GSP_PROBE_WARMUP="${GSP_PROBE_WARMUP}" \
+GSP_PROBE_EVERY="${GSP_PROBE_EVERY}" \
+GSP_PROBE_GAMMA_MAX="${GSP_PROBE_GAMMA_MAX}" \
+GSP_PROBE_GAMMA_CANDIDATES="${GSP_PROBE_GAMMA_CANDIDATES}" \
+GSP_LOG_MAX_BATCHES="${GSP_LOG_MAX_BATCHES}" \
+GSP_DIAGNOSTIC_GAMMA="${GSP_DIAGNOSTIC_GAMMA}" \
+"${PYTHON_BIN}" run_exp.py \
+  --exp "${EXP}" \
+  --seed "${SEED}" \
+  --split_file "${SPLIT_FILE}" \
+  --result_root "${RESULT_ROOT}" \
+  --use_cuda "${USE_CUDA}" \
+  --gpuid "${GPU}" \
+  --scenario graph_fl \
+  --task graph_cls \
+  --dataset "${DATASET}" \
+  --simulation graph_fl_topology_skew \
+  --clients "${CLIENTS}" \
+  --split 0.6-0.2-0.2 \
+  --train_val_test 0.6-0.2-0.2 \
+  --algorithm "${ALGORITHM}" \
+  --model gin \
+  --rounds "${ROUNDS}" \
+  --client_frac 1.0 \
+  --global_epochs "${GLOBAL_EPOCHS}" \
+  --batch_size "${BATCH_SIZE}" \
+  --hid_dim "${HID_DIM}" \
+  --num_layers "${NUM_LAYERS}" \
+  --dropout "${DROPOUT}" \
+  --local_lr "${LOCAL_LR}" \
+  --weight_decay "${WEIGHT_DECAY}" \
+  --agg_weight sample \
+  --graph_data_on_cpu 1 \
+  --cache_graph_batches 1 \
+  --sp_k "${SP_K}" \
+  --sp_eps "${SP_EPS}" \
+  --sp_feature_norm "${SP_FEATURE_NORM}" \
+  --sp_signature_mode "${SP_SIGNATURE_MODE}" \
+  --sp_max_batches "${SP_MAX_BATCHES}" \
+  --hytg_seq_length "${HYTG_SEQ_LENGTH}" \
+  --hytg_split_start "${HYTG_SPLIT_START}" \
+  --hytg_split_dispersion "${HYTG_SPLIT_DISPERSION}" \
+  --hytg_split_gain_min "${HYTG_SPLIT_GAIN_MIN}" \
+  --hytg_min_cluster_size "${HYTG_MIN_CLUSTER_SIZE}" \
+  --hytg_max_clusters "${HYTG_MAX_CLUSTERS}" \
+  --hytg_standardize "${HYTG_STANDARDIZE}" \
+  --hytg_common_init 1 \
+  2>&1 | tee "${LOG_FILE}"
+status="${PIPESTATUS[0]}"
+set -e
+
+if [[ "${status}" -ne 0 ]]; then
+  echo "[FATAL] Training failed with status ${status}" >&2
+  exit "${status}"
+fi
+
+for required in \
+  "${RESULT_DIR}/metrics.csv" \
+  "${RESULT_DIR}/client_metrics.csv" \
+  "${RESULT_DIR}/hytg_clusters.jsonl"
+do
+  [[ -f "${required}" ]] || {
+    echo "[FATAL] Missing output: ${required}" >&2
+    exit 3
+  }
+done
+
+if grep -niE \
+  'Traceback|RuntimeError|ValueError|KeyError|AttributeError' \
+  "${LOG_FILE}" >/dev/null 2>&1; then
+  echo "[FATAL] Exception token found in log" >&2
+  grep -niE \
+    'Traceback|RuntimeError|ValueError|KeyError|AttributeError' \
+    "${LOG_FILE}" || true
+  exit 4
+fi
+
+echo "[DONE] ${RESULT_DIR}"
