@@ -256,10 +256,24 @@ def train_base(
             gamma=0.0,
             effective_rank=0,
         )
-        loss = F.cross_entropy(
+        task_loss = F.cross_entropy(
             logits[train_mask],
             data.y[train_mask],
         )
+
+
+        if args.method == "fedprox":
+
+            loss = fedprox_loss(
+                task_loss,
+                model.shared_state(),
+                global_shared_state,
+                args.fedprox_mu,
+            )
+
+        else:
+
+            loss = task_loss
         loss.backward()
         optimizer.step()
     model.set_train_scope("all")
@@ -996,8 +1010,20 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--method",
-        choices=["local", "shared", "oracle", "always", "rc"],
+        choices=["local", "shared", "fedprox", "ditto", "pfedgraph", "oracle", "always", "rc"],
         required=True,
+    )
+
+    parser.add_argument(
+        "--fedprox-mu",
+        type=float,
+        default=0.01,
+    )
+
+    parser.add_argument(
+        "--ditto-lambda",
+        type=float,
+        default=0.01,
     )
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--rounds", type=int, default=30)
@@ -1013,7 +1039,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--local-lr", type=float, default=0.01)
     parser.add_argument("--weight-decay", type=float, default=5e-4)
 
-    parser.add_argument("--adapter-rank", type=int, default=4)
+    parser.add_argument("--adapter-rank", type=int, default=1)
     parser.add_argument("--adapter-epochs", type=int, default=2)
     parser.add_argument("--adapter-lr", type=float, default=0.01)
     parser.add_argument("--adapter-weight-decay", type=float, default=1e-4)

@@ -48,7 +48,7 @@ export CUBLAS_WORKSPACE_CONFIG="${CUBLAS_WORKSPACE_CONFIG:-:4096:8}"
   --local-epochs "${LOCAL_EPOCHS:-5}" \
   --local-lr "${LOCAL_LR:-0.01}" \
   --weight-decay "${WEIGHT_DECAY:-0.0005}" \
-  --adapter-rank "${ADAPTER_RANK:-4}" \
+  --adapter-rank "${ADAPTER_RANK:-1}" \
   --adapter-epochs "${ADAPTER_EPOCHS:-2}" \
   --adapter-lr "${ADAPTER_LR:-0.01}" \
   --adapter-weight-decay "${ADAPTER_WEIGHT_DECAY:-0.0001}" \
