@@ -71,6 +71,7 @@ data/
 dataset/
 !data/.gitkeep
 !dataset/.gitkeep
+_archive
 
 # 如果你需要保留数据集目录结构但不上传文件：
 # data/*/

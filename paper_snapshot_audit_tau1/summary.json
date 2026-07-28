@@ -1,0 +1,34 @@
+{
+  "generated_at_utc": "2026-07-27T08:21:55.108677+00:00",
+  "root": "\\\\wsl.localhost\\Ubuntu\\home\\sdxy\\project\\OpenFGL-main\\OpenFGL",
+  "inventory_rows": 384,
+  "unique_files": 383,
+  "missing_required": 1,
+  "warnings": 27,
+  "run_complete_counts": {
+    "FedSLA-XN final": 8,
+    "FedSSP-XN tau=1 final": 8,
+    "FedSSP-XN tau screen": 4
+  },
+  "categories": {
+    "required file": 67,
+    "spectral cache manifest": 1,
+    "spectral cache tensors": 28,
+    "client-tail figures": 2,
+    "FedSLA final analysis": 3,
+    "FedSLA mechanism analysis": 2,
+    "FedProx final analysis": 5,
+    "Ditto final analysis": 9,
+    "pFedGraph results": 5,
+    "rank analysis": 4,
+    "Twitch analysis": 8,
+    "tau screen analysis": 5,
+    "tau=1 final analysis": 7,
+    "tau=100 v1 paper audit": 55,
+    "tau=100 v2 paper audit": 54,
+    "required experiment logs": 9,
+    "FedSLA-XN final": 48,
+    "FedSSP-XN tau=1 final": 48,
+    "FedSSP-XN tau screen": 24
+  }
+}

@@ -1,0 +1,395 @@
+generated_at_utc: 2026-07-27T08:21:55.108677+00:00
+git_head: 64bf7ae04ad48a2803bdb150a662da2d35637c36
+git_status:
+D .DS_Store
+ M _archive/legacy_fedsla_20260726/scripts/analyze_bscr_client_effects.py
+ M _archive/legacy_fedsla_20260726/scripts/analyze_bscr_conf04_seed4.py
+ M _archive/legacy_fedsla_20260726/scripts/analyze_bscr_dev_performance.py
+ M _archive/legacy_fedsla_20260726/scripts/analyze_bscr_gate_curves.py
+ M _archive/legacy_fedsla_20260726/scripts/analyze_bscr_gate_decision.py
+ M _archive/legacy_fedsla_20260726/scripts/analyze_bscr_routes_v2.py
+ M _archive/legacy_fedsla_20260726/scripts/analyze_bscr_routes_v3.py
+ M _archive/legacy_fedsla_20260726/scripts/analyze_bscr_routes_v5.py
+ M _archive/legacy_fedsla_20260726/scripts/analyze_bscr_soft_agreement.py
+ M _archive/legacy_fedsla_20260726/scripts/analyze_bscr_stage2_methods.py
+ M _archive/legacy_fedsla_20260726/scripts/analyze_ditto_lambda_sweep.py
+ M _archive/legacy_fedsla_20260726/scripts/analyze_dsb_probe.py
+ M _archive/legacy_fedsla_20260726/scripts/analyze_dsb_results.py
+ M _archive/legacy_fedsla_20260726/scripts/analyze_fedsla_bsr_full_ablation.py
+ M _archive/legacy_fedsla_20260726/scripts/analyze_fedsla_scr_final.py
+ M _archive/legacy_fedsla_20260726/scripts/analyze_fedsla_scr_safety.py
+ M _archive/legacy_fedsla_20260726/scripts/analyze_fedsla_scr_sweep.py
+ M _archive/legacy_fedsla_20260726/scripts/analyze_fedsla_scr_v2_final.py
+ M _archive/legacy_fedsla_20260726/scripts/analyze_fedsla_scr_v2_mechanism.py
+ M _archive/legacy_fedsla_20260726/scripts/analyze_fedsla_scr_v2_safety.py
+ M _archive/legacy_fedsla_20260726/scripts/analyze_fedsla_xn_graph_final.py
+ M _archive/legacy_fedsla_20260726/scripts/analyze_fedsla_xn_graph_routes.py
+ M _archive/legacy_fedsla_20260726/scripts/analyze_fedsla_xn_graph_sweep.py
+ M _archive/legacy_fedsla_20260726/scripts/analyze_fedsla_xn_graph_synergy.py
+ M _archive/legacy_fedsla_20260726/scripts/analyze_hytg_protocol_identity_v31.py
+ M _archive/legacy_fedsla_20260726/scripts/analyze_hytg_split_gain.py
+ M _archive/legacy_fedsla_20260726/scripts/analyze_hytg_vs_gcfl.py
+ D _archive/legacy_fedsla_20260726/scripts/analyze_pfedgraph_core.py
+ M _archive/legacy_fedsla_20260726/scripts/analyze_pfedgraph_routes.py
+ M _archive/legacy_fedsla_20260726/scripts/analyze_pfedgraph_sweep.py
+ M _archive/legacy_fedsla_20260726/scripts/apply_fedscope_probe_patch.py
+ M _archive/legacy_fedsla_20260726/scripts/apply_hytg_sp_gin_cli_local.py
+ M _archive/legacy_fedsla_20260726/scripts/apply_hytg_sp_gin_v11_local.py
+ M _archive/legacy_fedsla_20260726/scripts/audit_fedsla_scr_summaries.py
+ M _archive/legacy_fedsla_20260726/scripts/audit_hytg_sp_gin_ucr_interfaces.py
+ M _archive/legacy_fedsla_20260726/scripts/check_fedsla_scr_smoke.py
+ M _archive/legacy_fedsla_20260726/scripts/check_fedsla_scr_v2_smoke.py
+ M _archive/legacy_fedsla_20260726/scripts/check_fedsla_xn_graph_smoke.py
+ M _archive/legacy_fedsla_20260726/scripts/check_hytg_sp_gin_v20_multidataset_100r.sh
+ M _archive/legacy_fedsla_20260726/scripts/check_pfedgraph_smoke.py
+ M _archive/legacy_fedsla_20260726/scripts/check_supa_v3_smoke.py
+ M _archive/legacy_fedsla_20260726/scripts/diagnose_bscr_intervention.py
+ M _archive/legacy_fedsla_20260726/scripts/make_fedsla_xn_graph_final_script.py
+ M _archive/legacy_fedsla_20260726/scripts/patch_analyze_topology5_add_fedssp.py
+ M _archive/legacy_fedsla_20260726/scripts/patch_gcfl_actual_controls_v2.py
+ D _archive/legacy_fedsla_20260726/scripts/pfedgraph_core_utils.py
+ M _archive/legacy_fedsla_20260726/scripts/run_bpn_supa_v3_ablation.sh
+ M _archive/legacy_fedsla_20260726/scripts/run_bpn_supa_v3_final.sh
+ M _archive/legacy_fedsla_20260726/scripts/run_bpn_supa_v3_screen.sh
+ M _archive/legacy_fedsla_20260726/scripts/run_bscr_conf04_seed4.sh
+ M _archive/legacy_fedsla_20260726/scripts/run_bscr_dev.sh
+ M _archive/legacy_fedsla_20260726/scripts/run_bscr_gate30_confirm.sh
+ M _archive/legacy_fedsla_20260726/scripts/run_bscr_soft30.sh
+ M _archive/legacy_fedsla_20260726/scripts/run_bscr_stage2_seed3.sh
+ M _archive/legacy_fedsla_20260726/scripts/run_csa_target.sh.before_single_target_fix
+ M _archive/legacy_fedsla_20260726/scripts/run_dsb_identity_smoke.sh
+ M _archive/legacy_fedsla_20260726/scripts/run_dsb_stage1_probe_30r.sh
+ M _archive/legacy_fedsla_20260726/scripts/run_dsb_stage2_on_30r.sh
+ M _archive/legacy_fedsla_20260726/scripts/run_fcr_stage1_30r.sh
+ M _archive/legacy_fedsla_20260726/scripts/run_fcr_stage2_100r.sh
+ M _archive/legacy_fedsla_20260726/scripts/run_fedsla_bsr_full_ablation.sh
+ M _archive/legacy_fedsla_20260726/scripts/run_fedsla_bsr_full_ablation_v2.sh
+ M _archive/legacy_fedsla_20260726/scripts/run_fedsla_scr.py
+ M _archive/legacy_fedsla_20260726/scripts/run_fedsla_scr_final200_v1.sh
+ M _archive/legacy_fedsla_20260726/scripts/run_fedsla_scr_matrix.sh
+ M _archive/legacy_fedsla_20260726/scripts/run_fedsla_scr_one.sh
+ M _archive/legacy_fedsla_20260726/scripts/run_fedsla_scr_v2.py
+ M _archive/legacy_fedsla_20260726/scripts/run_fedsla_scr_v2_fast_screen.sh
+ M _archive/legacy_fedsla_20260726/scripts/run_fedsla_scr_v2_final200.sh
+ M _archive/legacy_fedsla_20260726/scripts/run_fedsla_scr_v2_one.sh
+ M _archive/legacy_fedsla_20260726/scripts/run_fedsla_xn.py.before_fedscope_q1
+ M _archive/legacy_fedsla_20260726/scripts/run_fedsla_xn_graph.py
+ M _archive/legacy_fedsla_20260726/scripts/run_fedsla_xn_graph_candidates.sh
+ M _archive/legacy_fedsla_20260726/scripts/run_fedsla_xn_graph_final200_v1.sh
+ M _archive/legacy_fedsla_20260726/scripts/run_fedsla_xn_graph_one.sh
+ M _archive/legacy_fedsla_20260726/scripts/run_fedssp_strict_10c.sh.before_batch_fix
+ M _archive/legacy_fedsla_20260726/scripts/run_fst_identity_smoke.sh
+ M _archive/legacy_fedsla_20260726/scripts/run_gsp_stage1_30r.sh
+ M _archive/legacy_fedsla_20260726/scripts/run_gsp_stage2_100r.sh
+ M _archive/legacy_fedsla_20260726/scripts/run_hytg_protocol_identity_v3.sh
+ M _archive/legacy_fedsla_20260726/scripts/run_hytg_sp_gin_crossdomain.sh
+ M _archive/legacy_fedsla_20260726/scripts/run_hytg_sp_gin_dsb.sh
+ M _archive/legacy_fedsla_20260726/scripts/run_hytg_sp_gin_fst.sh
+ M _archive/legacy_fedsla_20260726/scripts/run_hytg_sp_gin_gsp.sh
+ M _archive/legacy_fedsla_20260726/scripts/run_hytg_sp_gin_private_adapter_v171.sh
+ M _archive/legacy_fedsla_20260726/scripts/run_hytg_sp_gin_sos_crossdomain.sh
+ M _archive/legacy_fedsla_20260726/scripts/run_hytg_sp_gin_ucr.sh
+ M _archive/legacy_fedsla_20260726/scripts/run_hytg_sp_gin_v18_decoupled_adapter.sh
+ M _archive/legacy_fedsla_20260726/scripts/run_hytg_sp_gin_v19_spectral_calibration.sh
+ M _archive/legacy_fedsla_20260726/scripts/run_hytg_sp_gin_v20_graph_spectral_readout.sh
+ M _archive/legacy_fedsla_20260726/scripts/run_hytg_sp_gin_v20_multidataset_100r.sh
+ D _archive/legacy_fedsla_20260726/scripts/run_pfedgraph_core.py
+ D _archive/legacy_fedsla_20260726/scripts/run_pfedgraph_core_matrix.sh
+ D _archive/legacy_fedsla_20260726/scripts/run_pfedgraph_core_one.sh
+ M _archive/legacy_fedsla_20260726/scripts/run_pfedgraph_final200_select_v1.sh
+ M _archive/legacy_fedsla_20260726/scripts/run_pfedgraph_mix10_horizon100_v1.sh
+ M _archive/legacy_fedsla_20260726/scripts/run_pfedgraph_mix10_horizon150_v1.sh
+ M _archive/legacy_fedsla_20260726/scripts/run_sos_stage1_30r.sh
+ M _archive/legacy_fedsla_20260726/scripts/run_sos_stage2_100r.sh
+ M _archive/legacy_fedsla_20260726/scripts/run_sra_crossdomain.sh.before_cublas_fix
+ M _archive/legacy_fedsla_20260726/scripts/run_topology5_bsr_v1.sh
+ M _archive/legacy_fedsla_20260726/scripts/run_ucr_stage1_30r.sh
+ M _archive/legacy_fedsla_20260726/scripts/run_ucr_stage2_100r.sh
+ M _archive/legacy_fedsla_20260726/scripts/test_bscr_peer_conf_gate.py
+ M _archive/legacy_fedsla_20260726/scripts/test_bscr_soft_agreement.py
+ M _archive/legacy_fedsla_20260726/scripts/test_hytg_constrained_split.py
+ D _archive/legacy_fedsla_20260726/tests/test_ditto_core_static.py
+ D _archive/legacy_fedsla_20260726/tests/test_ditto_global_lockstep.py
+ D _archive/legacy_fedsla_20260726/tests/test_fedprox_core_static.py
+ D _archive/legacy_fedsla_20260726/tests/test_fedprox_mu0_lockstep.py
+ M _archive/legacy_fedsla_20260726/tests/test_fedsla_scr_fedsla_lockstep.py
+ M _archive/legacy_fedsla_20260726/tests/test_fedsla_scr_math.py
+ M _archive/legacy_fedsla_20260726/tests/test_fedsla_scr_static.py
+ M _archive/legacy_fedsla_20260726/tests/test_fedsla_scr_v2_math.py
+ M _archive/legacy_fedsla_20260726/tests/test_fedsla_scr_v2_static.py
+ M _archive/legacy_fedsla_20260726/tests/test_fedsla_scr_v2_v1_lockstep.py
+ M _archive/legacy_fedsla_20260726/tests/test_fedsla_xn_graph_fedsla_lockstep.py
+ M _archive/legacy_fedsla_20260726/tests/test_fedsla_xn_graph_static.py
+ D _archive/legacy_fedsla_20260726/tests/test_pfedgraph_core_math.py
+ D _archive/legacy_fedsla_20260726/tests/test_pfedgraph_core_static.py
+ D _archive/legacy_fedsla_20260726/tests/test_pfedgraph_fedavg_lockstep.py
+ D apply_bscr_decoupled_peer_patch.py
+ D apply_bscr_decoupled_peer_patch_v2.py
+ D apply_bscr_peer_conf_gate_patch.py
+ D apply_bscr_server_runexp_patch.py
+ D apply_bscr_server_runexp_patch_v2.py
+ D apply_bscr_soft_agreement_patch.py
+ D apply_bscr_soft_agreement_patch_v2.py
+ D apply_stage1b_patch.py
+ D audit_summary.csv
+ D docs/make.bat:Zone.Identifier
+ D duplicates.txt
+ D experiment_audit_minimal.tar.gz
+ D flagged_results_for_review.tar.gz
+ D flags.txt
+ D outputs_fedssp_official/raw/tensorboard/bpn_fedSSP_rw_dg_0/events.out.tfevents.1783666043.DESKTOP-7N9EQ2K
+ D outputs_fedssp_official/raw/tensorboard/bpn_fedSSP_rw_dg_0/events.out.tfevents.1783666676.DESKTOP-7N9EQ2K
+ D outputs_fedssp_official/raw/tensorboard/bpn_fedSSP_rw_dg_1/events.out.tfevents.1783666089.DESKTOP-7N9EQ2K
+ D outputs_fedssp_official/raw/tensorboard/bpn_fedSSP_rw_dg_2/events.out.tfevents.1783666140.DESKTOP-7N9EQ2K
+ D outputs_fedssp_official/raw/tensorboard/nci1_topo5_fedSSP_rw_dg_0/events.out.tfevents.1783666262.DESKTOP-7N9EQ2K
+ D outputs_fedssp_official/raw/tensorboard/nci1_topo5_fedSSP_rw_dg_1/events.out.tfevents.1783666282.DESKTOP-7N9EQ2K
+ D outputs_fedssp_official/raw/tensorboard/nci1_topo5_fedSSP_rw_dg_2/events.out.tfevents.1783666303.DESKTOP-7N9EQ2K
+ D outputs_fedssp_official/raw/tensorboard/proteins_topo5_fedSSP_rw_dg_0/events.out.tfevents.1783666182.DESKTOP-7N9EQ2K
+ D outputs_fedssp_official/raw/tensorboard/proteins_topo5_fedSSP_rw_dg_1/events.out.tfevents.1783666208.DESKTOP-7N9EQ2K
+ D outputs_fedssp_official/raw/tensorboard/proteins_topo5_fedSSP_rw_dg_2/events.out.tfevents.1783666233.DESKTOP-7N9EQ2K
+ D patch_hytg_runner_v13.py
+ D patch_hytg_utility_v19_cli.py
+ D patch_hytg_v110_cli.py
+ D patch_hytg_v14_mechanism.py
+ D patch_hytg_v15_constrained_split.py
+ D patch_hytg_v16_split_gain_gate.py
+ D patch_hytg_v17_split_gain_gate.py
+ D patch_hytg_v19_nan_logging.py
+ D results_confirm60/screen_bpn_supa_v3_b0p15_rho0p3_seed0_seed_0/client_metrics.csv
+ D results_confirm60/screen_bpn_supa_v3_b0p15_rho0p3_seed0_seed_0/metrics.csv
+ D results_confirm60/screen_bpn_supa_v3_b0p15_rho0p3_seed1_seed_1/client_metrics.csv
+ D results_confirm60/screen_bpn_supa_v3_b0p15_rho0p3_seed1_seed_1/metrics.csv
+ D results_confirm60/screen_bpn_supa_v3_b0p35_rho0p3_seed0_seed_0/client_metrics.csv
+ D results_confirm60/screen_bpn_supa_v3_b0p35_rho0p3_seed0_seed_0/metrics.csv
+ D results_confirm60/screen_bpn_supa_v3_b0p35_rho0p3_seed1_seed_1/client_metrics.csv
+ D results_confirm60/screen_bpn_supa_v3_b0p35_rho0p3_seed1_seed_1/metrics.csv
+ D run_exp.py.strictv2_before_spectral_scope
+ D scripts/analyze_alpha0_gcfl_trajectory.py
+ D scripts/analyze_alpha0_gcfl_trajectory_v2.py
+ D scripts/analyze_backbone_fairness_v1.py
+ D scripts/analyze_bpn_strict_v2.py
+ D scripts/analyze_bpn_strict_v2_dual.py
+ D scripts/analyze_bpn_strictv2_beta_scope.py
+ D scripts/analyze_coldstart_headroom.py
+ M scripts/analyze_ditto_core.py
+ D scripts/analyze_existing_v20_gcfl_smoothing.py
+ D scripts/analyze_external_baselines_strict_valf1.py
+ D scripts/analyze_external_topology5_strict.py
+ D scripts/analyze_fcr_results.py
+ M scripts/analyze_fedprox_core.py
+ D scripts/analyze_fedscope_qualification.py
+ D scripts/analyze_fedscope_temporal.py
+ M scripts/analyze_fedsla_prox_fast_screen.py
+ M scripts/analyze_fedsla_prox_final.py
+ M scripts/analyze_fedsla_prox_mechanism.py
+ D scripts/analyze_fedsla_v21_calibration_100r.py
+ D scripts/analyze_fedsla_v21_full_100r.py
+ D scripts/analyze_fedsla_v21_soft_30r.py
+ D scripts/analyze_fedsla_xn.py
+ D scripts/analyze_fedsla_xn_final.py
+ D scripts/analyze_fedsla_xn_horizon.py
+ D scripts/analyze_fedsla_xn_rank.py
+ D scripts/analyze_fedsparc_pareto.py
+ D scripts/analyze_frequency_conflict.py
+ D scripts/analyze_gcfl_actual_controls_v2.py
+ D scripts/analyze_gcfl_base_controls.py
+ D scripts/analyze_gcfl_cheb_eps_grid_v3.py
+ D scripts/analyze_gcfl_cheb_trigger_v2.py
+ D scripts/analyze_gcfl_plus_gap_v20.py
+ D scripts/analyze_gcfl_split_attribution.py
+ D scripts/analyze_gsp_probe.py
+ D scripts/analyze_gsp_results.py
+ D scripts/analyze_main_comparison.py
+ D scripts/analyze_nearest_adapter_transfer.py
+ D scripts/analyze_paper_main_table.py
+ D scripts/analyze_paper_main_table_v2.py
+ D scripts/analyze_private_adapter_v17.py
+ D scripts/analyze_psa_positions.py
+ D scripts/analyze_smoothed_val_selection_robustness.py
+ D scripts/analyze_sos_mask_audit.py
+ D scripts/analyze_sos_results.py
+ D scripts/analyze_sra_headroom.py
+ D scripts/analyze_topology_decision_v1.py
+ D scripts/analyze_ucr_performance.py
+ D scripts/analyze_ucr_safety.py
+ D scripts/analyze_ucr_safety_v2.py
+ D scripts/audit_all_results.py
+ D scripts/audit_gcfl_alpha0_actual_paths.py
+ D scripts/audit_gcfl_alpha0_sources.py
+ D scripts/audit_gcfl_clusters.py
+ D scripts/audit_gcfl_clusters_v2.py
+ D scripts/audit_gcfl_pair_v2.py
+ D scripts/audit_gcfl_presplit_identity.py
+ D scripts/audit_gcfl_probe_model_equivalence.py
+ D scripts/audit_gcfl_probe_model_equivalence_v2.py
+ D scripts/audit_gsp_interfaces.py
+ D scripts/audit_psa_interfaces.py
+ D scripts/check_bpn_strict_v2_status.py
+ D scripts/check_coldstart_bundle.py
+ M scripts/check_fedprox_mu0_parity.py
+ M scripts/check_fedsla_prox_smoke.py
+ D scripts/check_fedsla_v21_soft_30r.sh
+ D scripts/check_fedsla_xn_base_parity.py
+ D scripts/check_fedsla_xn_linqs.py
+ D scripts/check_fedsla_xn_numeric_parity.py
+ D scripts/check_fedsla_xn_webkb.py
+ D scripts/check_gcfl_plus_nosplit_strict.sh
+ D scripts/check_gcfl_plus_strict_gap_v20.sh
+ D scripts/check_main_completion.py
+ D scripts/check_psa_smoke.py
+ D scripts/compare_bpn_cache_equivalence.py
+ D scripts/compare_bpn_strict_all.py
+ D scripts/compare_fedsla_gate_results.py
+ D scripts/discover_fedsla_xn_baselines.py
+ D scripts/ensure_csa_registration.py
+ D scripts/ensure_fcr_registration.py
+ D scripts/ensure_sos_registration.py
+ D scripts/ensure_sra_registration.py
+ D scripts/generate_topology_canonical_splits.py
+ D scripts/install_fedsla_v21_soft.py
+ D scripts/install_fedsla_v21_soft_fix1.py
+ D scripts/make_bpn_canonical_splits.py
+ D scripts/make_topology_canonical_splits.py
+ D scripts/pack_flagged_results.py
+ D scripts/plot_ucr_dynamics.py
+ D scripts/prepare_fedsla_xn_linqs.py
+ D scripts/repair_fedsla_v21_staticmethods.py
+ D scripts/run_bpn_cache_equivalence.sh
+ D scripts/run_bpn_fedsla_tune_seed0.sh
+ D scripts/run_bpn_missing_only.sh
+ D scripts/run_bpn_strict_openfgl_methods.sh
+ D scripts/run_bpn_strict_openfgl_v2.sh
+ D scripts/run_bpn_strictv2_beta_scope_search.sh
+ D scripts/run_coldstart_audit_pipeline.sh
+ D scripts/run_coldstart_headroom_audit.sh
+ D scripts/run_csa_source.sh
+ D scripts/run_csa_sources.sh
+ D scripts/run_csa_target.sh
+ M scripts/run_ditto_core.py
+ M scripts/run_ditto_core_matrix.sh
+ M scripts/run_ditto_core_one.sh
+ D scripts/run_external_topology5_strict.sh
+ D scripts/run_fcr_pipeline.sh
+ M scripts/run_fedprox_core.py
+ M scripts/run_fedprox_core_matrix.sh
+ M scripts/run_fedprox_core_one.sh
+ D scripts/run_fedscope_qualification.sh
+ M scripts/run_fedsla_prox.py
+ M scripts/run_fedsla_prox_fast_screen.sh
+ M scripts/run_fedsla_prox_final200.sh
+ M scripts/run_fedsla_prox_one.sh
+ D scripts/run_fedsla_v21_full_100r.sh
+ D scripts/run_fedsla_v21_soft_30r.sh
+ D scripts/run_fedsla_v21_soft_30r_fix1.sh
+ M scripts/run_fedsla_xn.py
+ D scripts/run_fedsla_xn_audit.sh
+ D scripts/run_fedsla_xn_matrix.sh
+ D scripts/run_fedsla_xn_one.sh
+ D scripts/run_fedsla_xn_overnight_final200.sh
+ D scripts/run_fedsla_xn_overnight_final200.sh:Zone.Identifier
+ D scripts/run_fedsla_xn_pipeline.sh
+ D scripts/run_fedssp_official_bpn.sh
+ D scripts/run_fedssp_strict_10c.sh
+ D scripts/run_fedssp_strict_bpn.sh
+ D scripts/run_fedssp_strict_bpn_v2.sh
+ D scripts/run_fedssp_topology5_strict_v2.sh
+ D scripts/run_fedssp_topology_decision_v1.sh
+ D scripts/run_fedssp_topology_strict.py
+ D scripts/run_fedstar_strict_10c.sh
+ D scripts/run_frequency_conflict_audit.sh
+ D scripts/run_gcfl_actual_controls_v2.sh
+ D scripts/run_gcfl_base_controls.sh
+ D scripts/run_gcfl_cheb_eps_grid_v3.sh
+ D scripts/run_gcfl_control_pipeline.sh
+ D scripts/run_gcfl_paired_repro_v2.sh
+ D scripts/run_gcfl_plus_cheb_fair_v1.sh
+ D scripts/run_gcfl_plus_nosplit_strict.sh
+ D scripts/run_gcfl_plus_strict_gap_v20.sh
+ D scripts/run_gsp_identity_smoke.sh
+ D scripts/run_gsp_stage0_probe_30r.sh
+ D scripts/run_nearest_adapter_audit.sh
+ D scripts/run_psa_identity_smoke.sh
+ D scripts/run_psa_mechanism_smoke.sh
+ D scripts/run_psa_oneclick.sh
+ D scripts/run_psa_stage0_positions_30r.sh
+ D scripts/run_remaining_paper_experiments.sh
+ D scripts/run_sos_identity_smoke.sh
+ D scripts/run_sos_mask_audit.sh
+ D scripts/run_sos_mechanism_smoke.sh
+ D scripts/run_sos_pipeline.sh
+ D scripts/run_sra_crossdomain.sh
+ D scripts/run_sra_headroom.sh
+ D scripts/run_sra_pipeline.sh
+ D scripts/run_sra_smoke.sh
+ D scripts/run_standard_cross_domain.sh
+ D scripts/run_topology_decision_path_v1.sh
+ D scripts/run_topology_external_decision_v1.sh
+ D scripts/run_topology_internal_decision_v1.sh
+ D scripts/run_topology_strict_openfgl_methods.sh
+ D scripts/run_ucr_identity_smoke.sh
+ D scripts/summarize_alpha0_equiv.py
+ D scripts/summarize_bpn_fedsla_tune_seed0.py
+ D scripts/summarize_bpn_now.py
+ D scripts/summarize_quick_topology.py
+ D scripts/summarize_standard_results.py
+ M tests/test_fedsla_prox_math.py
+ M tests/test_fedsla_prox_static.py
+ M tests/test_fedsla_v21_soft_gate.py
+ M third_party/FedSSP_official/run_fedssp_bpn_paper.py
+ M third_party/FedSSP_official/run_fedssp_bpn_strict.py
+ M third_party/FedSSP_official/run_fedssp_topology_strict.py
+?? _archive/legacy_fedsla_20260726/second_pass/
+?? _archive/paper_audit/
+?? _archive/paper_final_cleanup_20260727/
+?? docs/FEDSLA_XN_THEORY_SUPPLEMENT.md
+?? openfgl/flcore/fedssp_xn/
+?? paper_snapshot_audit_tau1/
+?? paper_snapshot_metadata/
+?? scripts/analyze_fedsla_client_tail.py
+?? scripts/analyze_fedsla_rank_ablation.py
+?? scripts/analyze_fedsla_twitch_final.py
+?? scripts/analyze_fedsla_twitch_mu_screen.py
+?? scripts/analyze_fedssp_xn_fidelity.py
+?? scripts/analyze_fedssp_xn_final.py
+?? scripts/analyze_fedssp_xn_tau_screen.py
+?? scripts/analyze_fedssp_xn_tau_selected_final.sh
+?? scripts/analyze_pfedgraph_core.py
+?? scripts/fedsla_strengthening_utils.py
+?? scripts/pfedgraph_core_utils.py
+?? scripts/prepare_fedssp_xn_spectra.py
+?? scripts/run_fedsla_prox_rank.py
+?? scripts/run_fedsla_prox_rank_one.sh
+?? scripts/run_fedsla_rank_ablation200.sh
+?? scripts/run_fedsla_twitch_final200.sh
+?? scripts/run_fedsla_twitch_mu_screen.sh
+?? scripts/run_fedssp_xn.py
+?? scripts/run_fedssp_xn_final200.sh
+?? scripts/run_fedssp_xn_one.sh
+?? scripts/run_fedssp_xn_tau_screen.sh
+?? scripts/run_fedssp_xn_tau_screen_one.sh
+?? scripts/run_fedssp_xn_tau_selected_final200.sh
+?? scripts/run_pfedgraph_core.py
+?? scripts/run_pfedgraph_core_matrix.sh
+?? scripts/run_pfedgraph_core_one.sh
+?? tests/test_ditto_core_static.py
+?? tests/test_ditto_global_lockstep.py
+?? tests/test_fedprox_core_static.py
+?? tests/test_fedprox_mu0_lockstep.py
+?? tests/test_fedsla_strengthening_math.py
+?? tests/test_fedsla_strengthening_static.py
+?? tests/test_fedssp_xn_fidelity_v2.py
+?? tests/test_fedssp_xn_shared_state.py
+?? tests/test_fedssp_xn_static.py
+?? tests/test_fedssp_xn_tau_screen.py
+?? tests/test_pfedgraph_core_math.py
+?? tests/test_pfedgraph_core_static.py
+?? tests/test_pfedgraph_fedavg_lockstep.py
+?? tools/archive_paper_final_results_20260727.py
+?? tools/audit_final_tau1_repository.py
+?? tools/build_snapshot_checksums.py
+?? tools/cleanup_fedsla_repo_second_pass_20260726.py
+?? tools/finalize_tau1_repository_20260727.py
+python: 3.13.5 | packaged by Anaconda, Inc. | (main, Jun 12 2025, 16:37:03) [MSC v.1929 64 bit (AMD64)]
+platform: Windows-11-10.0.26200-SP0
+torch: 2.8.0+cpu; cuda: None; available: False
+torch_geometric: unavailable (No module named 'torch_geometric')

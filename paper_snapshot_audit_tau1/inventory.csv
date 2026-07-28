@@ -1,0 +1,385 @@
+category,required_spec,path,kind,status,size_bytes
+required file,scripts/run_fedsla_xn.py,scripts/run_fedsla_xn.py,file,present,34584
+required file,scripts/fedsla_prox_utils.py,scripts/fedsla_prox_utils.py,file,present,2748
+required file,scripts/run_fedsla_prox.py,scripts/run_fedsla_prox.py,file,present,9240
+required file,scripts/run_fedsla_prox_one.sh,scripts/run_fedsla_prox_one.sh,file,present,949
+required file,scripts/run_fedsla_prox_final200.sh,scripts/run_fedsla_prox_final200.sh,file,present,467
+required file,scripts/analyze_fedsla_prox_final.py,scripts/analyze_fedsla_prox_final.py,file,present,3444
+required file,scripts/analyze_fedsla_prox_mechanism.py,scripts/analyze_fedsla_prox_mechanism.py,file,present,2096
+required file,tests/test_fedsla_prox_math.py,tests/test_fedsla_prox_math.py,file,present,367
+required file,tests/test_fedsla_prox_static.py,tests/test_fedsla_prox_static.py,file,present,607
+required file,tests/test_fedsla_prox_lockstep.py,tests/test_fedsla_prox_lockstep.py,file,present,5861
+required file,scripts/fedsla_strengthening_utils.py,scripts/fedsla_strengthening_utils.py,file,present,2916
+required file,scripts/run_fedsla_prox_rank.py,scripts/run_fedsla_prox_rank.py,file,present,7645
+required file,scripts/run_fedsla_prox_rank_one.sh,scripts/run_fedsla_prox_rank_one.sh,file,present,858
+required file,scripts/run_fedsla_rank_ablation200.sh,scripts/run_fedsla_rank_ablation200.sh,file,present,499
+required file,scripts/analyze_fedsla_rank_ablation.py,scripts/analyze_fedsla_rank_ablation.py,file,present,3659
+required file,scripts/run_fedsla_twitch_mu_screen.sh,scripts/run_fedsla_twitch_mu_screen.sh,file,present,339
+required file,scripts/run_fedsla_twitch_final200.sh,scripts/run_fedsla_twitch_final200.sh,file,present,408
+required file,scripts/analyze_fedsla_twitch_mu_screen.py,scripts/analyze_fedsla_twitch_mu_screen.py,file,present,9857
+required file,scripts/analyze_fedsla_twitch_final.py,scripts/analyze_fedsla_twitch_final.py,file,present,2176
+required file,scripts/analyze_fedsla_client_tail.py,scripts/analyze_fedsla_client_tail.py,file,present,2691
+required file,docs/FEDSLA_XN_THEORY_SUPPLEMENT.md,docs/FEDSLA_XN_THEORY_SUPPLEMENT.md,file,present,2820
+required file,tests/test_fedsla_strengthening_math.py,tests/test_fedsla_strengthening_math.py,file,present,483
+required file,tests/test_fedsla_strengthening_static.py,tests/test_fedsla_strengthening_static.py,file,present,599
+required file,scripts/run_fedprox_core.py,scripts/run_fedprox_core.py,file,present,24615
+required file,scripts/run_fedprox_core_one.sh,scripts/run_fedprox_core_one.sh,file,present,1827
+required file,scripts/run_fedprox_core_matrix.sh,scripts/run_fedprox_core_matrix.sh,file,present,600
+required file,scripts/analyze_fedprox_core.py,scripts/analyze_fedprox_core.py,file,present,17908
+required file,scripts/check_fedprox_mu0_parity.py,scripts/check_fedprox_mu0_parity.py,file,present,13430
+required file,tests/test_fedprox_core_static.py,tests/test_fedprox_core_static.py,file,present,1037
+required file,tests/test_fedprox_mu0_lockstep.py,tests/test_fedprox_mu0_lockstep.py,file,present,15029
+required file,scripts/run_ditto_core.py,scripts/run_ditto_core.py,file,present,28887
+required file,scripts/run_ditto_core_one.sh,scripts/run_ditto_core_one.sh,file,present,1995
+required file,scripts/run_ditto_core_matrix.sh,scripts/run_ditto_core_matrix.sh,file,present,638
+required file,scripts/analyze_ditto_core.py,scripts/analyze_ditto_core.py,file,present,16789
+required file,tests/test_ditto_core_static.py,tests/test_ditto_core_static.py,file,present,1119
+required file,tests/test_ditto_global_lockstep.py,tests/test_ditto_global_lockstep.py,file,present,11167
+required file,scripts/pfedgraph_core_utils.py,scripts/pfedgraph_core_utils.py,file,present,11195
+required file,scripts/run_pfedgraph_core.py,scripts/run_pfedgraph_core.py,file,present,31458
+required file,scripts/run_pfedgraph_core_one.sh,scripts/run_pfedgraph_core_one.sh,file,present,2152
+required file,scripts/run_pfedgraph_core_matrix.sh,scripts/run_pfedgraph_core_matrix.sh,file,present,886
+required file,scripts/analyze_pfedgraph_core.py,scripts/analyze_pfedgraph_core.py,file,present,18286
+required file,tests/test_pfedgraph_core_math.py,tests/test_pfedgraph_core_math.py,file,present,2009
+required file,tests/test_pfedgraph_core_static.py,tests/test_pfedgraph_core_static.py,file,present,1386
+required file,tests/test_pfedgraph_fedavg_lockstep.py,tests/test_pfedgraph_fedavg_lockstep.py,file,present,10441
+required file,openfgl/flcore/fedssp_xn/__init__.py,openfgl/flcore/fedssp_xn/__init__.py,file,present,143
+required file,openfgl/flcore/fedssp_xn/model.py,openfgl/flcore/fedssp_xn/model.py,file,present,9703
+required file,openfgl/flcore/fedssp_xn/spectral_cache.py,openfgl/flcore/fedssp_xn/spectral_cache.py,file,present,6159
+required file,scripts/prepare_fedssp_xn_spectra.py,scripts/prepare_fedssp_xn_spectra.py,file,present,2445
+required file,scripts/run_fedssp_xn.py,scripts/run_fedssp_xn.py,file,present,18258
+required file,scripts/run_fedssp_xn_one.sh,scripts/run_fedssp_xn_one.sh,file,present,1013
+required file,scripts/run_fedssp_xn_final200.sh,scripts/run_fedssp_xn_final200.sh,file,present,883
+required file,scripts/analyze_fedssp_xn_final.py,scripts/analyze_fedssp_xn_final.py,file,present,10121
+required file,scripts/analyze_fedssp_xn_fidelity.py,scripts/analyze_fedssp_xn_fidelity.py,file,present,2056
+required file,tests/test_fedssp_xn_static.py,tests/test_fedssp_xn_static.py,file,present,678
+required file,tests/test_fedssp_xn_shared_state.py,tests/test_fedssp_xn_shared_state.py,file,present,620
+required file,tests/test_fedssp_xn_fidelity_v2.py,tests/test_fedssp_xn_fidelity_v2.py,file,present,434
+required file,scripts/run_fedssp_xn_tau_screen_one.sh,scripts/run_fedssp_xn_tau_screen_one.sh,file,present,1388
+required file,scripts/run_fedssp_xn_tau_screen.sh,scripts/run_fedssp_xn_tau_screen.sh,file,present,809
+required file,scripts/analyze_fedssp_xn_tau_screen.py,scripts/analyze_fedssp_xn_tau_screen.py,file,present,7717
+required file,scripts/run_fedssp_xn_tau_selected_final200.sh,scripts/run_fedssp_xn_tau_selected_final200.sh,file,present,1691
+required file,scripts/analyze_fedssp_xn_tau_selected_final.sh,scripts/analyze_fedssp_xn_tau_selected_final.sh,file,present,1704
+required file,tests/test_fedssp_xn_tau_screen.py,tests/test_fedssp_xn_tau_screen.py,file,present,2568
+required file,tools/audit_final_tau1_repository.py,tools/audit_final_tau1_repository.py,file,present,13213
+required file,tools/build_snapshot_checksums.py,tools/build_snapshot_checksums.py,file,present,1577
+required file,results/fedsla_client_tail_analysis/client_tail_summary.csv,results/fedsla_client_tail_analysis/client_tail_summary.csv,file,present,367
+required file,results/fedsla_client_tail_analysis/client_tail_by_dataset.csv,results/fedsla_client_tail_analysis/client_tail_by_dataset.csv,file,present,1202
+required file,results/fedsla_client_tail_analysis/client_tail_detail.csv,results/fedsla_client_tail_analysis/client_tail_detail.csv,file,present,4704
+spectral cache manifest,data/fedsla_xn/fedssp_xn_spectra/spectral_cache_manifest.json,data/fedsla_xn/fedssp_xn_spectra/spectral_cache_manifest.json,file,present,5289
+spectral cache tensors,data/fedsla_xn/fedssp_xn_spectra/*.pt,data/fedsla_xn/fedssp_xn_spectra/Actor_n7600_q64_67f08f4bb41b71f0f6d9.pt,file,present,1948365
+spectral cache tensors,data/fedsla_xn/fedssp_xn_spectra/*.pt,data/fedsla_xn/fedssp_xn_spectra/Actor_n7600_q64_balanced_67f08f4bb41b71f0f6d9.pt,file,present,1948501
+spectral cache tensors,data/fedsla_xn/fedssp_xn_spectra/*.pt,data/fedsla_xn/fedssp_xn_spectra/Chameleon_n2277_q64_6745a19c9009a71548fd.pt,file,present,585709
+spectral cache tensors,data/fedsla_xn/fedssp_xn_spectra/*.pt,data/fedsla_xn/fedssp_xn_spectra/Chameleon_n2277_q64_balanced_6745a19c9009a71548fd.pt,file,present,585845
+spectral cache tensors,data/fedsla_xn/fedssp_xn_spectra/*.pt,data/fedsla_xn/fedssp_xn_spectra/CiteSeer_n3312_q16_9ea086bf18b24e74b51c.pt,file,present,214565
+spectral cache tensors,data/fedsla_xn/fedssp_xn_spectra/*.pt,data/fedsla_xn/fedssp_xn_spectra/CiteSeer_n3312_q64_9ea086bf18b24e74b51c.pt,file,present,850661
+spectral cache tensors,data/fedsla_xn/fedssp_xn_spectra/*.pt,data/fedsla_xn/fedssp_xn_spectra/CiteSeer_n3312_q64_balanced_9ea086bf18b24e74b51c.pt,file,present,850797
+spectral cache tensors,data/fedsla_xn/fedssp_xn_spectra/*.pt,data/fedsla_xn/fedssp_xn_spectra/Computers_n13752_q64_8fca57f133c401ce8d10.pt,file,present,3523317
+spectral cache tensors,data/fedsla_xn/fedssp_xn_spectra/*.pt,data/fedsla_xn/fedssp_xn_spectra/Computers_n13752_q64_balanced_8fca57f133c401ce8d10.pt,file,present,3523453
+spectral cache tensors,data/fedsla_xn/fedssp_xn_spectra/*.pt,data/fedsla_xn/fedssp_xn_spectra/Cora_n2708_q16_980698103bf11cc095b6.pt,file,present,175877
+spectral cache tensors,data/fedsla_xn/fedssp_xn_spectra/*.pt,data/fedsla_xn/fedssp_xn_spectra/Cora_n2708_q64_980698103bf11cc095b6.pt,file,present,696005
+spectral cache tensors,data/fedsla_xn/fedssp_xn_spectra/*.pt,data/fedsla_xn/fedssp_xn_spectra/Cora_n2708_q64_balanced_980698103bf11cc095b6.pt,file,present,696141
+spectral cache tensors,data/fedsla_xn/fedssp_xn_spectra/*.pt,data/fedsla_xn/fedssp_xn_spectra/Cornell_n183_q16_d888ff8c4b131f48d3db.pt,file,present,14293
+spectral cache tensors,data/fedsla_xn/fedssp_xn_spectra/*.pt,data/fedsla_xn/fedssp_xn_spectra/Cornell_n183_q64_balanced_d888ff8c4b131f48d3db.pt,file,present,49757
+spectral cache tensors,data/fedsla_xn/fedssp_xn_spectra/*.pt,data/fedsla_xn/fedssp_xn_spectra/Cornell_n183_q64_d888ff8c4b131f48d3db.pt,file,present,49621
+spectral cache tensors,data/fedsla_xn/fedssp_xn_spectra/*.pt,data/fedsla_xn/fedssp_xn_spectra/Photo_n7650_q64_balanced_da15e5ddf415d20db91f.pt,file,present,1961301
+spectral cache tensors,data/fedsla_xn/fedssp_xn_spectra/*.pt,data/fedsla_xn/fedssp_xn_spectra/Photo_n7650_q64_da15e5ddf415d20db91f.pt,file,present,1961165
+spectral cache tensors,data/fedsla_xn/fedssp_xn_spectra/*.pt,data/fedsla_xn/fedssp_xn_spectra/PubMed_n19717_q16_3e7d2426bcf561e9bf2f.pt,file,present,1264477
+spectral cache tensors,data/fedsla_xn/fedssp_xn_spectra/*.pt,data/fedsla_xn/fedssp_xn_spectra/PubMed_n19717_q64_3e7d2426bcf561e9bf2f.pt,file,present,5050333
+spectral cache tensors,data/fedsla_xn/fedssp_xn_spectra/*.pt,data/fedsla_xn/fedssp_xn_spectra/PubMed_n19717_q64_balanced_3e7d2426bcf561e9bf2f.pt,file,present,5050469
+spectral cache tensors,data/fedsla_xn/fedssp_xn_spectra/*.pt,data/fedsla_xn/fedssp_xn_spectra/Squirrel_n5201_q64_af33fffb75f0baed7ef3.pt,file,present,1334245
+spectral cache tensors,data/fedsla_xn/fedssp_xn_spectra/*.pt,data/fedsla_xn/fedssp_xn_spectra/Squirrel_n5201_q64_balanced_af33fffb75f0baed7ef3.pt,file,present,1334381
+spectral cache tensors,data/fedsla_xn/fedssp_xn_spectra/*.pt,data/fedsla_xn/fedssp_xn_spectra/Texas_n183_q16_f82f6e6740abd0e88fd2.pt,file,present,14277
+spectral cache tensors,data/fedsla_xn/fedssp_xn_spectra/*.pt,data/fedsla_xn/fedssp_xn_spectra/Texas_n183_q64_balanced_f82f6e6740abd0e88fd2.pt,file,present,49741
+spectral cache tensors,data/fedsla_xn/fedssp_xn_spectra/*.pt,data/fedsla_xn/fedssp_xn_spectra/Texas_n183_q64_f82f6e6740abd0e88fd2.pt,file,present,49605
+spectral cache tensors,data/fedsla_xn/fedssp_xn_spectra/*.pt,data/fedsla_xn/fedssp_xn_spectra/Wisconsin_n251_q16_15a3f476b6169c1bc7b2.pt,file,present,18661
+spectral cache tensors,data/fedsla_xn/fedssp_xn_spectra/*.pt,data/fedsla_xn/fedssp_xn_spectra/Wisconsin_n251_q64_15a3f476b6169c1bc7b2.pt,file,present,67045
+spectral cache tensors,data/fedsla_xn/fedssp_xn_spectra/*.pt,data/fedsla_xn/fedssp_xn_spectra/Wisconsin_n251_q64_balanced_15a3f476b6169c1bc7b2.pt,file,present,67181
+client-tail figures,results/fedsla_client_tail_analysis/*.png,results/fedsla_client_tail_analysis/client_gain_mix10.png,file,present,84443
+client-tail figures,results/fedsla_client_tail_analysis/*.png,results/fedsla_client_tail_analysis/client_gain_mix6.png,file,present,70879
+FedSLA final analysis,results/fedsla_prox_final_analysis/**/*,results/fedsla_prox_final_analysis/fedsla_prox_method_summary.csv,file,present,402
+FedSLA final analysis,results/fedsla_prox_final_analysis/**/*,results/fedsla_prox_final_analysis/fedsla_prox_paired_comparison.csv,file,present,414
+FedSLA final analysis,results/fedsla_prox_final_analysis/**/*,results/fedsla_prox_final_analysis/fedsla_prox_seed_paired.csv,file,present,1101
+FedSLA mechanism analysis,results/fedsla_prox_final_mechanism_analysis/**/*,results/fedsla_prox_final_mechanism_analysis/fedsla_prox_mechanism_seed.csv,file,present,1081
+FedSLA mechanism analysis,results/fedsla_prox_final_mechanism_analysis/**/*,results/fedsla_prox_final_mechanism_analysis/fedsla_prox_mechanism_summary.csv,file,present,241
+FedProx final analysis,results/fedprox_core_final_analysis_v2/**/*,results/fedprox_core_final_analysis_v2/fedprox_core_client_paired.csv,file,present,5474
+FedProx final analysis,results/fedprox_core_final_analysis_v2/**/*,results/fedprox_core_final_analysis_v2/fedprox_core_method_summary.csv,file,present,629
+FedProx final analysis,results/fedprox_core_final_analysis_v2/**/*,results/fedprox_core_final_analysis_v2/fedprox_core_paired_comparison.csv,file,present,948
+FedProx final analysis,results/fedprox_core_final_analysis_v2/**/*,results/fedprox_core_final_analysis_v2/fedprox_core_run_endpoints.csv,file,present,3030
+FedProx final analysis,results/fedprox_core_final_analysis_v2/**/*,results/fedprox_core_final_analysis_v2/fedprox_core_seed_paired.csv,file,present,1232
+Ditto final analysis,results/ditto_core_final_analysis*/**/*,results/ditto_core_final_analysis/ditto_core_client_paired.csv,file,present,5013
+Ditto final analysis,results/ditto_core_final_analysis*/**/*,results/ditto_core_final_analysis/ditto_core_method_summary.csv,file,present,634
+Ditto final analysis,results/ditto_core_final_analysis*/**/*,results/ditto_core_final_analysis/ditto_core_paired_comparison.csv,file,present,554
+Ditto final analysis,results/ditto_core_final_analysis*/**/*,results/ditto_core_final_analysis/ditto_core_run_endpoints.csv,file,present,3126
+Ditto final analysis,results/ditto_core_final_analysis*/**/*,results/ditto_core_final_analysis_v2/ditto_core_client_paired.csv,file,present,5013
+Ditto final analysis,results/ditto_core_final_analysis*/**/*,results/ditto_core_final_analysis_v2/ditto_core_method_summary.csv,file,present,640
+Ditto final analysis,results/ditto_core_final_analysis*/**/*,results/ditto_core_final_analysis_v2/ditto_core_paired_comparison.csv,file,present,945
+Ditto final analysis,results/ditto_core_final_analysis*/**/*,results/ditto_core_final_analysis_v2/ditto_core_run_endpoints.csv,file,present,3126
+Ditto final analysis,results/ditto_core_final_analysis*/**/*,results/ditto_core_final_analysis_v2/ditto_core_seed_paired.csv,file,present,1236
+pFedGraph results,results/pfedgraph_core*/**/*,results/pfedgraph_core_final_analysis/pfedgraph_core_client_paired.csv,file,present,5245
+pFedGraph results,results/pfedgraph_core*/**/*,results/pfedgraph_core_final_analysis/pfedgraph_core_method_summary.csv,file,present,783
+pFedGraph results,results/pfedgraph_core*/**/*,results/pfedgraph_core_final_analysis/pfedgraph_core_paired_comparison.csv,file,present,1000
+pFedGraph results,results/pfedgraph_core*/**/*,results/pfedgraph_core_final_analysis/pfedgraph_core_run_endpoints.csv,file,present,3834
+pFedGraph results,results/pfedgraph_core*/**/*,results/pfedgraph_core_final_analysis/pfedgraph_core_seed_paired.csv,file,present,1295
+rank analysis,results/fedsla_rank_ablation_common3_full_analysis/**/*,results/fedsla_rank_ablation_common3_full_analysis/fedsla_rank_ablation_decision.json,file,present,578
+rank analysis,results/fedsla_rank_ablation_common3_full_analysis/**/*,results/fedsla_rank_ablation_common3_full_analysis/fedsla_rank_ablation_summary.csv,file,present,1583
+rank analysis,results/fedsla_rank_ablation_common3_full_analysis/**/*,results/fedsla_rank_ablation_common3_full_analysis/rank_tradeoff_mix10.png,file,present,63599
+rank analysis,results/fedsla_rank_ablation_common3_full_analysis/**/*,results/fedsla_rank_ablation_common3_full_analysis/rank_tradeoff_mix6.png,file,present,74606
+Twitch analysis,results/fedsla_twitch_mu_screen_analysis/**/*,results/fedsla_twitch_mu_screen_analysis/selected_mu.txt,file,present,3
+Twitch analysis,results/fedsla_twitch_mu_screen_analysis/**/*,results/fedsla_twitch_mu_screen_analysis/twitch_mu_decision.json,file,present,509
+Twitch analysis,results/fedsla_twitch_mu_screen_analysis/**/*,results/fedsla_twitch_mu_screen_analysis/twitch_mu_inputs.json,file,present,482
+Twitch analysis,results/fedsla_twitch_mu_screen_analysis/**/*,results/fedsla_twitch_mu_screen_analysis/twitch_mu_screen.csv,file,present,1436
+Twitch analysis,results/fedsla_twitch_final_analysis/**/*,results/fedsla_twitch_final_analysis/twitch_method_summary.csv,file,present,299
+Twitch analysis,results/fedsla_twitch_final_analysis/**/*,results/fedsla_twitch_final_analysis/twitch_paired_comparison.csv,file,present,231
+Twitch analysis,results/fedsla_twitch_final_mechanism_analysis/**/*,results/fedsla_twitch_final_mechanism_analysis/fedsla_prox_mechanism_seed.csv,file,present,514
+Twitch analysis,results/fedsla_twitch_final_mechanism_analysis/**/*,results/fedsla_twitch_final_mechanism_analysis/fedsla_prox_mechanism_summary.csv,file,present,173
+tau screen analysis,results/fedssp_xn_tau_screen_analysis/fedssp_tau_screen.csv,results/fedssp_xn_tau_screen_analysis/fedssp_tau_screen.csv,file,present,1405
+tau screen analysis,results/fedssp_xn_tau_screen_analysis/fedssp_tau_decision.csv,results/fedssp_xn_tau_screen_analysis/fedssp_tau_decision.csv,file,present,993
+tau screen analysis,results/fedssp_xn_tau_screen_analysis/fedssp_tau_decision.json,results/fedssp_xn_tau_screen_analysis/fedssp_tau_decision.json,file,present,1568
+tau screen analysis,results/fedssp_xn_tau_screen_analysis/selected_tau_mix6.txt,results/fedssp_xn_tau_screen_analysis/selected_tau_mix6.txt,file,present,2
+tau screen analysis,results/fedssp_xn_tau_screen_analysis/selected_tau_mix10.txt,results/fedssp_xn_tau_screen_analysis/selected_tau_mix10.txt,file,present,2
+tau=1 final analysis,results/fedssp_xn_tau_selected_final_analysis/**/*,results/fedssp_xn_tau_selected_final_analysis/fedssp_xn_analysis.json,file,present,3059
+tau=1 final analysis,results/fedssp_xn_tau_selected_final_analysis/**/*,results/fedssp_xn_tau_selected_final_analysis/fedssp_xn_client_paired.csv,file,present,4720
+tau=1 final analysis,results/fedssp_xn_tau_selected_final_analysis/**/*,results/fedssp_xn_tau_selected_final_analysis/fedssp_xn_method_summary.csv,file,present,808
+tau=1 final analysis,results/fedssp_xn_tau_selected_final_analysis/**/*,results/fedssp_xn_tau_selected_final_analysis/fedssp_xn_paired_comparison.csv,file,present,432
+tau=1 final analysis,results/fedssp_xn_tau_selected_final_analysis/**/*,results/fedssp_xn_tau_selected_final_analysis/fedssp_xn_seed_paired.csv,file,present,1162
+tau=1 final analysis,results/fedssp_xn_tau_selected_final_analysis/**/*,results/fedssp_xn_tau_selected_final_analysis/fidelity_diagnostics/fedssp_xn_fidelity_summary.csv,file,present,1801
+tau=1 final analysis,results/fedssp_xn_tau_selected_final_analysis/fidelity_diagnostics/**/*,results/fedssp_xn_tau_selected_final_analysis/fidelity_diagnostics/fedssp_xn_fidelity_summary.csv,file,present,1801
+tau=100 v1 paper audit,_archive/paper_audit/fedssp_xn_v1_low_tanh_tau100/**/*,_archive/paper_audit/fedssp_xn_v1_low_tanh_tau100/fedssp_xn_final200_v1_mix10_q64_200r_seed_0/client_metrics.csv,file,present,409876
+tau=100 v1 paper audit,_archive/paper_audit/fedssp_xn_v1_low_tanh_tau100/**/*,_archive/paper_audit/fedssp_xn_v1_low_tanh_tau100/fedssp_xn_final200_v1_mix10_q64_200r_seed_0/config.json,file,present,1218
+tau=100 v1 paper audit,_archive/paper_audit/fedssp_xn_v1_low_tanh_tau100/**/*,_archive/paper_audit/fedssp_xn_v1_low_tanh_tau100/fedssp_xn_final200_v1_mix10_q64_200r_seed_0/fedssp_diagnostics.csv,file,present,228078
+tau=100 v1 paper audit,_archive/paper_audit/fedssp_xn_v1_low_tanh_tau100/**/*,_archive/paper_audit/fedssp_xn_v1_low_tanh_tau100/fedssp_xn_final200_v1_mix10_q64_200r_seed_0/metrics.csv,file,present,23997
+tau=100 v1 paper audit,_archive/paper_audit/fedssp_xn_v1_low_tanh_tau100/**/*,_archive/paper_audit/fedssp_xn_v1_low_tanh_tau100/fedssp_xn_final200_v1_mix10_q64_200r_seed_0/run_complete.json,file,present,200
+tau=100 v1 paper audit,_archive/paper_audit/fedssp_xn_v1_low_tanh_tau100/**/*,_archive/paper_audit/fedssp_xn_v1_low_tanh_tau100/fedssp_xn_final200_v1_mix10_q64_200r_seed_0/split_manifest.json,file,present,4190
+tau=100 v1 paper audit,_archive/paper_audit/fedssp_xn_v1_low_tanh_tau100/**/*,_archive/paper_audit/fedssp_xn_v1_low_tanh_tau100/fedssp_xn_final200_v1_mix10_q64_200r_seed_1/client_metrics.csv,file,present,409376
+tau=100 v1 paper audit,_archive/paper_audit/fedssp_xn_v1_low_tanh_tau100/**/*,_archive/paper_audit/fedssp_xn_v1_low_tanh_tau100/fedssp_xn_final200_v1_mix10_q64_200r_seed_1/config.json,file,present,1218
+tau=100 v1 paper audit,_archive/paper_audit/fedssp_xn_v1_low_tanh_tau100/**/*,_archive/paper_audit/fedssp_xn_v1_low_tanh_tau100/fedssp_xn_final200_v1_mix10_q64_200r_seed_1/fedssp_diagnostics.csv,file,present,228207
+tau=100 v1 paper audit,_archive/paper_audit/fedssp_xn_v1_low_tanh_tau100/**/*,_archive/paper_audit/fedssp_xn_v1_low_tanh_tau100/fedssp_xn_final200_v1_mix10_q64_200r_seed_1/metrics.csv,file,present,24068
+tau=100 v1 paper audit,_archive/paper_audit/fedssp_xn_v1_low_tanh_tau100/**/*,_archive/paper_audit/fedssp_xn_v1_low_tanh_tau100/fedssp_xn_final200_v1_mix10_q64_200r_seed_1/run_complete.json,file,present,200
+tau=100 v1 paper audit,_archive/paper_audit/fedssp_xn_v1_low_tanh_tau100/**/*,_archive/paper_audit/fedssp_xn_v1_low_tanh_tau100/fedssp_xn_final200_v1_mix10_q64_200r_seed_1/split_manifest.json,file,present,4190
+tau=100 v1 paper audit,_archive/paper_audit/fedssp_xn_v1_low_tanh_tau100/**/*,_archive/paper_audit/fedssp_xn_v1_low_tanh_tau100/fedssp_xn_final200_v1_mix10_q64_200r_seed_2/client_metrics.csv,file,present,410242
+tau=100 v1 paper audit,_archive/paper_audit/fedssp_xn_v1_low_tanh_tau100/**/*,_archive/paper_audit/fedssp_xn_v1_low_tanh_tau100/fedssp_xn_final200_v1_mix10_q64_200r_seed_2/config.json,file,present,1218
+tau=100 v1 paper audit,_archive/paper_audit/fedssp_xn_v1_low_tanh_tau100/**/*,_archive/paper_audit/fedssp_xn_v1_low_tanh_tau100/fedssp_xn_final200_v1_mix10_q64_200r_seed_2/fedssp_diagnostics.csv,file,present,228044
+tau=100 v1 paper audit,_archive/paper_audit/fedssp_xn_v1_low_tanh_tau100/**/*,_archive/paper_audit/fedssp_xn_v1_low_tanh_tau100/fedssp_xn_final200_v1_mix10_q64_200r_seed_2/metrics.csv,file,present,23963
+tau=100 v1 paper audit,_archive/paper_audit/fedssp_xn_v1_low_tanh_tau100/**/*,_archive/paper_audit/fedssp_xn_v1_low_tanh_tau100/fedssp_xn_final200_v1_mix10_q64_200r_seed_2/run_complete.json,file,present,200
+tau=100 v1 paper audit,_archive/paper_audit/fedssp_xn_v1_low_tanh_tau100/**/*,_archive/paper_audit/fedssp_xn_v1_low_tanh_tau100/fedssp_xn_final200_v1_mix10_q64_200r_seed_2/split_manifest.json,file,present,4190
+tau=100 v1 paper audit,_archive/paper_audit/fedssp_xn_v1_low_tanh_tau100/**/*,_archive/paper_audit/fedssp_xn_v1_low_tanh_tau100/fedssp_xn_final200_v1_mix6_q64_200r_seed_0/client_metrics.csv,file,present,243543
+tau=100 v1 paper audit,_archive/paper_audit/fedssp_xn_v1_low_tanh_tau100/**/*,_archive/paper_audit/fedssp_xn_v1_low_tanh_tau100/fedssp_xn_final200_v1_mix6_q64_200r_seed_0/config.json,file,present,1216
+tau=100 v1 paper audit,_archive/paper_audit/fedssp_xn_v1_low_tanh_tau100/**/*,_archive/paper_audit/fedssp_xn_v1_low_tanh_tau100/fedssp_xn_final200_v1_mix6_q64_200r_seed_0/fedssp_diagnostics.csv,file,present,136299
+tau=100 v1 paper audit,_archive/paper_audit/fedssp_xn_v1_low_tanh_tau100/**/*,_archive/paper_audit/fedssp_xn_v1_low_tanh_tau100/fedssp_xn_final200_v1_mix6_q64_200r_seed_0/metrics.csv,file,present,24124
+tau=100 v1 paper audit,_archive/paper_audit/fedssp_xn_v1_low_tanh_tau100/**/*,_archive/paper_audit/fedssp_xn_v1_low_tanh_tau100/fedssp_xn_final200_v1_mix6_q64_200r_seed_0/run_complete.json,file,present,199
+tau=100 v1 paper audit,_archive/paper_audit/fedssp_xn_v1_low_tanh_tau100/**/*,_archive/paper_audit/fedssp_xn_v1_low_tanh_tau100/fedssp_xn_final200_v1_mix6_q64_200r_seed_0/split_manifest.json,file,present,2498
+tau=100 v1 paper audit,_archive/paper_audit/fedssp_xn_v1_low_tanh_tau100/**/*,_archive/paper_audit/fedssp_xn_v1_low_tanh_tau100/fedssp_xn_final200_v1_mix6_q64_200r_seed_1/client_metrics.csv,file,present,244287
+tau=100 v1 paper audit,_archive/paper_audit/fedssp_xn_v1_low_tanh_tau100/**/*,_archive/paper_audit/fedssp_xn_v1_low_tanh_tau100/fedssp_xn_final200_v1_mix6_q64_200r_seed_1/config.json,file,present,1216
+tau=100 v1 paper audit,_archive/paper_audit/fedssp_xn_v1_low_tanh_tau100/**/*,_archive/paper_audit/fedssp_xn_v1_low_tanh_tau100/fedssp_xn_final200_v1_mix6_q64_200r_seed_1/fedssp_diagnostics.csv,file,present,136345
+tau=100 v1 paper audit,_archive/paper_audit/fedssp_xn_v1_low_tanh_tau100/**/*,_archive/paper_audit/fedssp_xn_v1_low_tanh_tau100/fedssp_xn_final200_v1_mix6_q64_200r_seed_1/metrics.csv,file,present,24054
+tau=100 v1 paper audit,_archive/paper_audit/fedssp_xn_v1_low_tanh_tau100/**/*,_archive/paper_audit/fedssp_xn_v1_low_tanh_tau100/fedssp_xn_final200_v1_mix6_q64_200r_seed_1/run_complete.json,file,present,199
+tau=100 v1 paper audit,_archive/paper_audit/fedssp_xn_v1_low_tanh_tau100/**/*,_archive/paper_audit/fedssp_xn_v1_low_tanh_tau100/fedssp_xn_final200_v1_mix6_q64_200r_seed_1/split_manifest.json,file,present,2498
+tau=100 v1 paper audit,_archive/paper_audit/fedssp_xn_v1_low_tanh_tau100/**/*,_archive/paper_audit/fedssp_xn_v1_low_tanh_tau100/fedssp_xn_final200_v1_mix6_q64_200r_seed_2/client_metrics.csv,file,present,244273
+tau=100 v1 paper audit,_archive/paper_audit/fedssp_xn_v1_low_tanh_tau100/**/*,_archive/paper_audit/fedssp_xn_v1_low_tanh_tau100/fedssp_xn_final200_v1_mix6_q64_200r_seed_2/config.json,file,present,1216
+tau=100 v1 paper audit,_archive/paper_audit/fedssp_xn_v1_low_tanh_tau100/**/*,_archive/paper_audit/fedssp_xn_v1_low_tanh_tau100/fedssp_xn_final200_v1_mix6_q64_200r_seed_2/fedssp_diagnostics.csv,file,present,136451
+tau=100 v1 paper audit,_archive/paper_audit/fedssp_xn_v1_low_tanh_tau100/**/*,_archive/paper_audit/fedssp_xn_v1_low_tanh_tau100/fedssp_xn_final200_v1_mix6_q64_200r_seed_2/metrics.csv,file,present,24196
+tau=100 v1 paper audit,_archive/paper_audit/fedssp_xn_v1_low_tanh_tau100/**/*,_archive/paper_audit/fedssp_xn_v1_low_tanh_tau100/fedssp_xn_final200_v1_mix6_q64_200r_seed_2/run_complete.json,file,present,199
+tau=100 v1 paper audit,_archive/paper_audit/fedssp_xn_v1_low_tanh_tau100/**/*,_archive/paper_audit/fedssp_xn_v1_low_tanh_tau100/fedssp_xn_final200_v1_mix6_q64_200r_seed_2/split_manifest.json,file,present,2498
+tau=100 v1 paper audit,_archive/paper_audit/fedssp_xn_v1_low_tanh_tau100/**/*,_archive/paper_audit/fedssp_xn_v1_low_tanh_tau100/fedssp_xn_final200_v1_mix6_q64_200r_seed_3/client_metrics.csv,file,present,244045
+tau=100 v1 paper audit,_archive/paper_audit/fedssp_xn_v1_low_tanh_tau100/**/*,_archive/paper_audit/fedssp_xn_v1_low_tanh_tau100/fedssp_xn_final200_v1_mix6_q64_200r_seed_3/config.json,file,present,1216
+tau=100 v1 paper audit,_archive/paper_audit/fedssp_xn_v1_low_tanh_tau100/**/*,_archive/paper_audit/fedssp_xn_v1_low_tanh_tau100/fedssp_xn_final200_v1_mix6_q64_200r_seed_3/fedssp_diagnostics.csv,file,present,136428
+tau=100 v1 paper audit,_archive/paper_audit/fedssp_xn_v1_low_tanh_tau100/**/*,_archive/paper_audit/fedssp_xn_v1_low_tanh_tau100/fedssp_xn_final200_v1_mix6_q64_200r_seed_3/metrics.csv,file,present,24108
+tau=100 v1 paper audit,_archive/paper_audit/fedssp_xn_v1_low_tanh_tau100/**/*,_archive/paper_audit/fedssp_xn_v1_low_tanh_tau100/fedssp_xn_final200_v1_mix6_q64_200r_seed_3/run_complete.json,file,present,199
+tau=100 v1 paper audit,_archive/paper_audit/fedssp_xn_v1_low_tanh_tau100/**/*,_archive/paper_audit/fedssp_xn_v1_low_tanh_tau100/fedssp_xn_final200_v1_mix6_q64_200r_seed_3/split_manifest.json,file,present,2498
+tau=100 v1 paper audit,_archive/paper_audit/fedssp_xn_v1_low_tanh_tau100/**/*,_archive/paper_audit/fedssp_xn_v1_low_tanh_tau100/fedssp_xn_final200_v1_mix6_q64_200r_seed_4/client_metrics.csv,file,present,243261
+tau=100 v1 paper audit,_archive/paper_audit/fedssp_xn_v1_low_tanh_tau100/**/*,_archive/paper_audit/fedssp_xn_v1_low_tanh_tau100/fedssp_xn_final200_v1_mix6_q64_200r_seed_4/config.json,file,present,1216
+tau=100 v1 paper audit,_archive/paper_audit/fedssp_xn_v1_low_tanh_tau100/**/*,_archive/paper_audit/fedssp_xn_v1_low_tanh_tau100/fedssp_xn_final200_v1_mix6_q64_200r_seed_4/fedssp_diagnostics.csv,file,present,136520
+tau=100 v1 paper audit,_archive/paper_audit/fedssp_xn_v1_low_tanh_tau100/**/*,_archive/paper_audit/fedssp_xn_v1_low_tanh_tau100/fedssp_xn_final200_v1_mix6_q64_200r_seed_4/metrics.csv,file,present,24151
+tau=100 v1 paper audit,_archive/paper_audit/fedssp_xn_v1_low_tanh_tau100/**/*,_archive/paper_audit/fedssp_xn_v1_low_tanh_tau100/fedssp_xn_final200_v1_mix6_q64_200r_seed_4/run_complete.json,file,present,199
+tau=100 v1 paper audit,_archive/paper_audit/fedssp_xn_v1_low_tanh_tau100/**/*,_archive/paper_audit/fedssp_xn_v1_low_tanh_tau100/fedssp_xn_final200_v1_mix6_q64_200r_seed_4/split_manifest.json,file,present,2498
+tau=100 v1 paper audit,_archive/paper_audit/fedssp_xn_v1_low_tanh_tau100/**/*,_archive/paper_audit/fedssp_xn_v1_low_tanh_tau100/fedssp_xn_final_analysis/fedssp_xn_analysis.json,file,present,2832
+tau=100 v1 paper audit,_archive/paper_audit/fedssp_xn_v1_low_tanh_tau100/**/*,_archive/paper_audit/fedssp_xn_v1_low_tanh_tau100/fedssp_xn_final_analysis/fedssp_xn_client_paired.csv,file,present,4711
+tau=100 v1 paper audit,_archive/paper_audit/fedssp_xn_v1_low_tanh_tau100/**/*,_archive/paper_audit/fedssp_xn_v1_low_tanh_tau100/fedssp_xn_final_analysis/fedssp_xn_method_summary.csv,file,present,757
+tau=100 v1 paper audit,_archive/paper_audit/fedssp_xn_v1_low_tanh_tau100/**/*,_archive/paper_audit/fedssp_xn_v1_low_tanh_tau100/fedssp_xn_final_analysis/fedssp_xn_paired_comparison.csv,file,present,429
+tau=100 v1 paper audit,_archive/paper_audit/fedssp_xn_v1_low_tanh_tau100/**/*,_archive/paper_audit/fedssp_xn_v1_low_tanh_tau100/fedssp_xn_final_analysis/fedssp_xn_seed_paired.csv,file,present,1144
+tau=100 v1 paper audit,_archive/paper_audit/fedssp_xn_v1_low_tanh_tau100/**/*,_archive/paper_audit/fedssp_xn_v1_low_tanh_tau100/fedssp_xn_v1_fidelity_analysis/fedssp_xn_fidelity_summary.csv,file,present,1607
+tau=100 v1 paper audit,_archive/paper_audit/fedssp_xn_v1_low_tanh_tau100/**/*,_archive/paper_audit/fedssp_xn_v1_low_tanh_tau100/logs/fedssp_xn_final200_v1.log,file,present,86968
+tau=100 v2 paper audit,_archive/paper_audit/fedssp_xn_v2_balanced_tau100/**/*,_archive/paper_audit/fedssp_xn_v2_balanced_tau100/fedssp_xn_fidelity_v2_diagnostics/fedssp_xn_fidelity_summary.csv,file,present,1719
+tau=100 v2 paper audit,_archive/paper_audit/fedssp_xn_v2_balanced_tau100/**/*,_archive/paper_audit/fedssp_xn_v2_balanced_tau100/fedssp_xn_fidelity_v2_final200_mix10_q64_balanced_none_200r_seed_0/client_metrics.csv,file,present,410270
+tau=100 v2 paper audit,_archive/paper_audit/fedssp_xn_v2_balanced_tau100/**/*,_archive/paper_audit/fedssp_xn_v2_balanced_tau100/fedssp_xn_fidelity_v2_final200_mix10_q64_balanced_none_200r_seed_0/config.json,file,present,1302
+tau=100 v2 paper audit,_archive/paper_audit/fedssp_xn_v2_balanced_tau100/**/*,_archive/paper_audit/fedssp_xn_v2_balanced_tau100/fedssp_xn_fidelity_v2_final200_mix10_q64_balanced_none_200r_seed_0/fedssp_diagnostics.csv,file,present,227864
+tau=100 v2 paper audit,_archive/paper_audit/fedssp_xn_v2_balanced_tau100/**/*,_archive/paper_audit/fedssp_xn_v2_balanced_tau100/fedssp_xn_fidelity_v2_final200_mix10_q64_balanced_none_200r_seed_0/metrics.csv,file,present,24002
+tau=100 v2 paper audit,_archive/paper_audit/fedssp_xn_v2_balanced_tau100/**/*,_archive/paper_audit/fedssp_xn_v2_balanced_tau100/fedssp_xn_fidelity_v2_final200_mix10_q64_balanced_none_200r_seed_0/run_complete.json,file,present,200
+tau=100 v2 paper audit,_archive/paper_audit/fedssp_xn_v2_balanced_tau100/**/*,_archive/paper_audit/fedssp_xn_v2_balanced_tau100/fedssp_xn_fidelity_v2_final200_mix10_q64_balanced_none_200r_seed_0/split_manifest.json,file,present,4190
+tau=100 v2 paper audit,_archive/paper_audit/fedssp_xn_v2_balanced_tau100/**/*,_archive/paper_audit/fedssp_xn_v2_balanced_tau100/fedssp_xn_fidelity_v2_final200_mix10_q64_balanced_none_200r_seed_1/client_metrics.csv,file,present,409725
+tau=100 v2 paper audit,_archive/paper_audit/fedssp_xn_v2_balanced_tau100/**/*,_archive/paper_audit/fedssp_xn_v2_balanced_tau100/fedssp_xn_fidelity_v2_final200_mix10_q64_balanced_none_200r_seed_1/config.json,file,present,1302
+tau=100 v2 paper audit,_archive/paper_audit/fedssp_xn_v2_balanced_tau100/**/*,_archive/paper_audit/fedssp_xn_v2_balanced_tau100/fedssp_xn_fidelity_v2_final200_mix10_q64_balanced_none_200r_seed_1/fedssp_diagnostics.csv,file,present,228203
+tau=100 v2 paper audit,_archive/paper_audit/fedssp_xn_v2_balanced_tau100/**/*,_archive/paper_audit/fedssp_xn_v2_balanced_tau100/fedssp_xn_fidelity_v2_final200_mix10_q64_balanced_none_200r_seed_1/metrics.csv,file,present,24120
+tau=100 v2 paper audit,_archive/paper_audit/fedssp_xn_v2_balanced_tau100/**/*,_archive/paper_audit/fedssp_xn_v2_balanced_tau100/fedssp_xn_fidelity_v2_final200_mix10_q64_balanced_none_200r_seed_1/run_complete.json,file,present,200
+tau=100 v2 paper audit,_archive/paper_audit/fedssp_xn_v2_balanced_tau100/**/*,_archive/paper_audit/fedssp_xn_v2_balanced_tau100/fedssp_xn_fidelity_v2_final200_mix10_q64_balanced_none_200r_seed_1/split_manifest.json,file,present,4190
+tau=100 v2 paper audit,_archive/paper_audit/fedssp_xn_v2_balanced_tau100/**/*,_archive/paper_audit/fedssp_xn_v2_balanced_tau100/fedssp_xn_fidelity_v2_final200_mix10_q64_balanced_none_200r_seed_2/client_metrics.csv,file,present,410243
+tau=100 v2 paper audit,_archive/paper_audit/fedssp_xn_v2_balanced_tau100/**/*,_archive/paper_audit/fedssp_xn_v2_balanced_tau100/fedssp_xn_fidelity_v2_final200_mix10_q64_balanced_none_200r_seed_2/config.json,file,present,1302
+tau=100 v2 paper audit,_archive/paper_audit/fedssp_xn_v2_balanced_tau100/**/*,_archive/paper_audit/fedssp_xn_v2_balanced_tau100/fedssp_xn_fidelity_v2_final200_mix10_q64_balanced_none_200r_seed_2/fedssp_diagnostics.csv,file,present,228183
+tau=100 v2 paper audit,_archive/paper_audit/fedssp_xn_v2_balanced_tau100/**/*,_archive/paper_audit/fedssp_xn_v2_balanced_tau100/fedssp_xn_fidelity_v2_final200_mix10_q64_balanced_none_200r_seed_2/metrics.csv,file,present,24145
+tau=100 v2 paper audit,_archive/paper_audit/fedssp_xn_v2_balanced_tau100/**/*,_archive/paper_audit/fedssp_xn_v2_balanced_tau100/fedssp_xn_fidelity_v2_final200_mix10_q64_balanced_none_200r_seed_2/run_complete.json,file,present,200
+tau=100 v2 paper audit,_archive/paper_audit/fedssp_xn_v2_balanced_tau100/**/*,_archive/paper_audit/fedssp_xn_v2_balanced_tau100/fedssp_xn_fidelity_v2_final200_mix10_q64_balanced_none_200r_seed_2/split_manifest.json,file,present,4190
+tau=100 v2 paper audit,_archive/paper_audit/fedssp_xn_v2_balanced_tau100/**/*,_archive/paper_audit/fedssp_xn_v2_balanced_tau100/fedssp_xn_fidelity_v2_final200_mix6_q64_balanced_none_200r_seed_0/client_metrics.csv,file,present,244088
+tau=100 v2 paper audit,_archive/paper_audit/fedssp_xn_v2_balanced_tau100/**/*,_archive/paper_audit/fedssp_xn_v2_balanced_tau100/fedssp_xn_fidelity_v2_final200_mix6_q64_balanced_none_200r_seed_0/config.json,file,present,1300
+tau=100 v2 paper audit,_archive/paper_audit/fedssp_xn_v2_balanced_tau100/**/*,_archive/paper_audit/fedssp_xn_v2_balanced_tau100/fedssp_xn_fidelity_v2_final200_mix6_q64_balanced_none_200r_seed_0/fedssp_diagnostics.csv,file,present,136216
+tau=100 v2 paper audit,_archive/paper_audit/fedssp_xn_v2_balanced_tau100/**/*,_archive/paper_audit/fedssp_xn_v2_balanced_tau100/fedssp_xn_fidelity_v2_final200_mix6_q64_balanced_none_200r_seed_0/metrics.csv,file,present,24168
+tau=100 v2 paper audit,_archive/paper_audit/fedssp_xn_v2_balanced_tau100/**/*,_archive/paper_audit/fedssp_xn_v2_balanced_tau100/fedssp_xn_fidelity_v2_final200_mix6_q64_balanced_none_200r_seed_0/run_complete.json,file,present,199
+tau=100 v2 paper audit,_archive/paper_audit/fedssp_xn_v2_balanced_tau100/**/*,_archive/paper_audit/fedssp_xn_v2_balanced_tau100/fedssp_xn_fidelity_v2_final200_mix6_q64_balanced_none_200r_seed_0/split_manifest.json,file,present,2498
+tau=100 v2 paper audit,_archive/paper_audit/fedssp_xn_v2_balanced_tau100/**/*,_archive/paper_audit/fedssp_xn_v2_balanced_tau100/fedssp_xn_fidelity_v2_final200_mix6_q64_balanced_none_200r_seed_1/client_metrics.csv,file,present,244811
+tau=100 v2 paper audit,_archive/paper_audit/fedssp_xn_v2_balanced_tau100/**/*,_archive/paper_audit/fedssp_xn_v2_balanced_tau100/fedssp_xn_fidelity_v2_final200_mix6_q64_balanced_none_200r_seed_1/config.json,file,present,1300
+tau=100 v2 paper audit,_archive/paper_audit/fedssp_xn_v2_balanced_tau100/**/*,_archive/paper_audit/fedssp_xn_v2_balanced_tau100/fedssp_xn_fidelity_v2_final200_mix6_q64_balanced_none_200r_seed_1/fedssp_diagnostics.csv,file,present,136213
+tau=100 v2 paper audit,_archive/paper_audit/fedssp_xn_v2_balanced_tau100/**/*,_archive/paper_audit/fedssp_xn_v2_balanced_tau100/fedssp_xn_fidelity_v2_final200_mix6_q64_balanced_none_200r_seed_1/metrics.csv,file,present,24054
+tau=100 v2 paper audit,_archive/paper_audit/fedssp_xn_v2_balanced_tau100/**/*,_archive/paper_audit/fedssp_xn_v2_balanced_tau100/fedssp_xn_fidelity_v2_final200_mix6_q64_balanced_none_200r_seed_1/run_complete.json,file,present,199
+tau=100 v2 paper audit,_archive/paper_audit/fedssp_xn_v2_balanced_tau100/**/*,_archive/paper_audit/fedssp_xn_v2_balanced_tau100/fedssp_xn_fidelity_v2_final200_mix6_q64_balanced_none_200r_seed_1/split_manifest.json,file,present,2498
+tau=100 v2 paper audit,_archive/paper_audit/fedssp_xn_v2_balanced_tau100/**/*,_archive/paper_audit/fedssp_xn_v2_balanced_tau100/fedssp_xn_fidelity_v2_final200_mix6_q64_balanced_none_200r_seed_2/client_metrics.csv,file,present,243814
+tau=100 v2 paper audit,_archive/paper_audit/fedssp_xn_v2_balanced_tau100/**/*,_archive/paper_audit/fedssp_xn_v2_balanced_tau100/fedssp_xn_fidelity_v2_final200_mix6_q64_balanced_none_200r_seed_2/config.json,file,present,1300
+tau=100 v2 paper audit,_archive/paper_audit/fedssp_xn_v2_balanced_tau100/**/*,_archive/paper_audit/fedssp_xn_v2_balanced_tau100/fedssp_xn_fidelity_v2_final200_mix6_q64_balanced_none_200r_seed_2/fedssp_diagnostics.csv,file,present,136367
+tau=100 v2 paper audit,_archive/paper_audit/fedssp_xn_v2_balanced_tau100/**/*,_archive/paper_audit/fedssp_xn_v2_balanced_tau100/fedssp_xn_fidelity_v2_final200_mix6_q64_balanced_none_200r_seed_2/metrics.csv,file,present,24128
+tau=100 v2 paper audit,_archive/paper_audit/fedssp_xn_v2_balanced_tau100/**/*,_archive/paper_audit/fedssp_xn_v2_balanced_tau100/fedssp_xn_fidelity_v2_final200_mix6_q64_balanced_none_200r_seed_2/run_complete.json,file,present,199
+tau=100 v2 paper audit,_archive/paper_audit/fedssp_xn_v2_balanced_tau100/**/*,_archive/paper_audit/fedssp_xn_v2_balanced_tau100/fedssp_xn_fidelity_v2_final200_mix6_q64_balanced_none_200r_seed_2/split_manifest.json,file,present,2498
+tau=100 v2 paper audit,_archive/paper_audit/fedssp_xn_v2_balanced_tau100/**/*,_archive/paper_audit/fedssp_xn_v2_balanced_tau100/fedssp_xn_fidelity_v2_final200_mix6_q64_balanced_none_200r_seed_3/client_metrics.csv,file,present,244478
+tau=100 v2 paper audit,_archive/paper_audit/fedssp_xn_v2_balanced_tau100/**/*,_archive/paper_audit/fedssp_xn_v2_balanced_tau100/fedssp_xn_fidelity_v2_final200_mix6_q64_balanced_none_200r_seed_3/config.json,file,present,1300
+tau=100 v2 paper audit,_archive/paper_audit/fedssp_xn_v2_balanced_tau100/**/*,_archive/paper_audit/fedssp_xn_v2_balanced_tau100/fedssp_xn_fidelity_v2_final200_mix6_q64_balanced_none_200r_seed_3/fedssp_diagnostics.csv,file,present,136367
+tau=100 v2 paper audit,_archive/paper_audit/fedssp_xn_v2_balanced_tau100/**/*,_archive/paper_audit/fedssp_xn_v2_balanced_tau100/fedssp_xn_fidelity_v2_final200_mix6_q64_balanced_none_200r_seed_3/metrics.csv,file,present,24166
+tau=100 v2 paper audit,_archive/paper_audit/fedssp_xn_v2_balanced_tau100/**/*,_archive/paper_audit/fedssp_xn_v2_balanced_tau100/fedssp_xn_fidelity_v2_final200_mix6_q64_balanced_none_200r_seed_3/run_complete.json,file,present,199
+tau=100 v2 paper audit,_archive/paper_audit/fedssp_xn_v2_balanced_tau100/**/*,_archive/paper_audit/fedssp_xn_v2_balanced_tau100/fedssp_xn_fidelity_v2_final200_mix6_q64_balanced_none_200r_seed_3/split_manifest.json,file,present,2498
+tau=100 v2 paper audit,_archive/paper_audit/fedssp_xn_v2_balanced_tau100/**/*,_archive/paper_audit/fedssp_xn_v2_balanced_tau100/fedssp_xn_fidelity_v2_final200_mix6_q64_balanced_none_200r_seed_4/client_metrics.csv,file,present,243514
+tau=100 v2 paper audit,_archive/paper_audit/fedssp_xn_v2_balanced_tau100/**/*,_archive/paper_audit/fedssp_xn_v2_balanced_tau100/fedssp_xn_fidelity_v2_final200_mix6_q64_balanced_none_200r_seed_4/config.json,file,present,1300
+tau=100 v2 paper audit,_archive/paper_audit/fedssp_xn_v2_balanced_tau100/**/*,_archive/paper_audit/fedssp_xn_v2_balanced_tau100/fedssp_xn_fidelity_v2_final200_mix6_q64_balanced_none_200r_seed_4/fedssp_diagnostics.csv,file,present,136455
+tau=100 v2 paper audit,_archive/paper_audit/fedssp_xn_v2_balanced_tau100/**/*,_archive/paper_audit/fedssp_xn_v2_balanced_tau100/fedssp_xn_fidelity_v2_final200_mix6_q64_balanced_none_200r_seed_4/metrics.csv,file,present,24148
+tau=100 v2 paper audit,_archive/paper_audit/fedssp_xn_v2_balanced_tau100/**/*,_archive/paper_audit/fedssp_xn_v2_balanced_tau100/fedssp_xn_fidelity_v2_final200_mix6_q64_balanced_none_200r_seed_4/run_complete.json,file,present,199
+tau=100 v2 paper audit,_archive/paper_audit/fedssp_xn_v2_balanced_tau100/**/*,_archive/paper_audit/fedssp_xn_v2_balanced_tau100/fedssp_xn_fidelity_v2_final200_mix6_q64_balanced_none_200r_seed_4/split_manifest.json,file,present,2498
+tau=100 v2 paper audit,_archive/paper_audit/fedssp_xn_v2_balanced_tau100/**/*,_archive/paper_audit/fedssp_xn_v2_balanced_tau100/fedssp_xn_fidelity_v2_final_analysis/fedssp_xn_analysis.json,file,present,3059
+tau=100 v2 paper audit,_archive/paper_audit/fedssp_xn_v2_balanced_tau100/**/*,_archive/paper_audit/fedssp_xn_v2_balanced_tau100/fedssp_xn_fidelity_v2_final_analysis/fedssp_xn_client_paired.csv,file,present,4715
+tau=100 v2 paper audit,_archive/paper_audit/fedssp_xn_v2_balanced_tau100/**/*,_archive/paper_audit/fedssp_xn_v2_balanced_tau100/fedssp_xn_fidelity_v2_final_analysis/fedssp_xn_method_summary.csv,file,present,810
+tau=100 v2 paper audit,_archive/paper_audit/fedssp_xn_v2_balanced_tau100/**/*,_archive/paper_audit/fedssp_xn_v2_balanced_tau100/fedssp_xn_fidelity_v2_final_analysis/fedssp_xn_paired_comparison.csv,file,present,430
+tau=100 v2 paper audit,_archive/paper_audit/fedssp_xn_v2_balanced_tau100/**/*,_archive/paper_audit/fedssp_xn_v2_balanced_tau100/fedssp_xn_fidelity_v2_final_analysis/fedssp_xn_seed_paired.csv,file,present,1145
+required experiment logs,logs/fedsla_prox_final200_v1.log,logs/fedsla_prox_final200_v1.log,file,present,118501
+required experiment logs,logs/fedsla_rank_ablation200_v1.log,logs/fedsla_rank_ablation200_v1.log,file,present,178569
+required experiment logs,logs/fedsla_twitch_mu_screen_v1.log,logs/fedsla_twitch_mu_screen_v1.log,file,present,23520
+required experiment logs,logs/fedsla_twitch_final200_v1.log,logs/fedsla_twitch_final200_v1.log,file,present,44219
+required experiment logs,logs/core_baselines_final200_select_v1.log,logs/core_baselines_final200_select_v1.log,file,present,546011
+required experiment logs,logs/pfedgraph*.log,logs/pfedgraph_final200_select_v1.log,file,present,251107
+required experiment logs,logs/fedssp_xn_fidelity_v2_final200.log,logs/fedssp_xn_fidelity_v2_final200.log,file,present,87152
+required experiment logs,logs/fedssp_xn_tau_screen_v1.log,logs/fedssp_xn_tau_screen_v1.log,file,present,22856
+required experiment logs,logs/fedssp_xn_tau_selected_final200_v1.log,logs/fedssp_xn_tau_selected_final200_v1.log,file,present,87159
+FedSLA-XN final,results/fedsla_prox_final200_v1_mix6_mu10_200r_seed_0/config.json,results/fedsla_prox_final200_v1_mix6_mu10_200r_seed_0/config.json,file,present,1214
+FedSLA-XN final,results/fedsla_prox_final200_v1_mix6_mu10_200r_seed_0/split_manifest.json,results/fedsla_prox_final200_v1_mix6_mu10_200r_seed_0/split_manifest.json,file,present,2498
+FedSLA-XN final,results/fedsla_prox_final200_v1_mix6_mu10_200r_seed_0/metrics.csv,results/fedsla_prox_final200_v1_mix6_mu10_200r_seed_0/metrics.csv,file,present,29675
+FedSLA-XN final,results/fedsla_prox_final200_v1_mix6_mu10_200r_seed_0/client_metrics.csv,results/fedsla_prox_final200_v1_mix6_mu10_200r_seed_0/client_metrics.csv,file,present,663217
+FedSLA-XN final,results/fedsla_prox_final200_v1_mix6_mu10_200r_seed_0/run_complete.json,results/fedsla_prox_final200_v1_mix6_mu10_200r_seed_0/run_complete.json,file,present,305
+FedSLA-XN final,results/fedsla_prox_final200_v1_mix6_mu10_200r_seed_0/prox_diagnostics.csv,results/fedsla_prox_final200_v1_mix6_mu10_200r_seed_0/prox_diagnostics.csv,file,present,194018
+FedSLA-XN final,results/fedsla_prox_final200_v1_mix6_mu10_200r_seed_1/config.json,results/fedsla_prox_final200_v1_mix6_mu10_200r_seed_1/config.json,file,present,1214
+FedSLA-XN final,results/fedsla_prox_final200_v1_mix6_mu10_200r_seed_1/split_manifest.json,results/fedsla_prox_final200_v1_mix6_mu10_200r_seed_1/split_manifest.json,file,present,2498
+FedSLA-XN final,results/fedsla_prox_final200_v1_mix6_mu10_200r_seed_1/metrics.csv,results/fedsla_prox_final200_v1_mix6_mu10_200r_seed_1/metrics.csv,file,present,29429
+FedSLA-XN final,results/fedsla_prox_final200_v1_mix6_mu10_200r_seed_1/client_metrics.csv,results/fedsla_prox_final200_v1_mix6_mu10_200r_seed_1/client_metrics.csv,file,present,663645
+FedSLA-XN final,results/fedsla_prox_final200_v1_mix6_mu10_200r_seed_1/run_complete.json,results/fedsla_prox_final200_v1_mix6_mu10_200r_seed_1/run_complete.json,file,present,305
+FedSLA-XN final,results/fedsla_prox_final200_v1_mix6_mu10_200r_seed_1/prox_diagnostics.csv,results/fedsla_prox_final200_v1_mix6_mu10_200r_seed_1/prox_diagnostics.csv,file,present,194149
+FedSLA-XN final,results/fedsla_prox_final200_v1_mix6_mu10_200r_seed_2/config.json,results/fedsla_prox_final200_v1_mix6_mu10_200r_seed_2/config.json,file,present,1214
+FedSLA-XN final,results/fedsla_prox_final200_v1_mix6_mu10_200r_seed_2/split_manifest.json,results/fedsla_prox_final200_v1_mix6_mu10_200r_seed_2/split_manifest.json,file,present,2498
+FedSLA-XN final,results/fedsla_prox_final200_v1_mix6_mu10_200r_seed_2/metrics.csv,results/fedsla_prox_final200_v1_mix6_mu10_200r_seed_2/metrics.csv,file,present,29613
+FedSLA-XN final,results/fedsla_prox_final200_v1_mix6_mu10_200r_seed_2/client_metrics.csv,results/fedsla_prox_final200_v1_mix6_mu10_200r_seed_2/client_metrics.csv,file,present,664434
+FedSLA-XN final,results/fedsla_prox_final200_v1_mix6_mu10_200r_seed_2/run_complete.json,results/fedsla_prox_final200_v1_mix6_mu10_200r_seed_2/run_complete.json,file,present,305
+FedSLA-XN final,results/fedsla_prox_final200_v1_mix6_mu10_200r_seed_2/prox_diagnostics.csv,results/fedsla_prox_final200_v1_mix6_mu10_200r_seed_2/prox_diagnostics.csv,file,present,194153
+FedSLA-XN final,results/fedsla_prox_final200_v1_mix6_mu10_200r_seed_3/config.json,results/fedsla_prox_final200_v1_mix6_mu10_200r_seed_3/config.json,file,present,1214
+FedSLA-XN final,results/fedsla_prox_final200_v1_mix6_mu10_200r_seed_3/split_manifest.json,results/fedsla_prox_final200_v1_mix6_mu10_200r_seed_3/split_manifest.json,file,present,2498
+FedSLA-XN final,results/fedsla_prox_final200_v1_mix6_mu10_200r_seed_3/metrics.csv,results/fedsla_prox_final200_v1_mix6_mu10_200r_seed_3/metrics.csv,file,present,29408
+FedSLA-XN final,results/fedsla_prox_final200_v1_mix6_mu10_200r_seed_3/client_metrics.csv,results/fedsla_prox_final200_v1_mix6_mu10_200r_seed_3/client_metrics.csv,file,present,664603
+FedSLA-XN final,results/fedsla_prox_final200_v1_mix6_mu10_200r_seed_3/run_complete.json,results/fedsla_prox_final200_v1_mix6_mu10_200r_seed_3/run_complete.json,file,present,305
+FedSLA-XN final,results/fedsla_prox_final200_v1_mix6_mu10_200r_seed_3/prox_diagnostics.csv,results/fedsla_prox_final200_v1_mix6_mu10_200r_seed_3/prox_diagnostics.csv,file,present,194132
+FedSLA-XN final,results/fedsla_prox_final200_v1_mix6_mu10_200r_seed_4/config.json,results/fedsla_prox_final200_v1_mix6_mu10_200r_seed_4/config.json,file,present,1214
+FedSLA-XN final,results/fedsla_prox_final200_v1_mix6_mu10_200r_seed_4/split_manifest.json,results/fedsla_prox_final200_v1_mix6_mu10_200r_seed_4/split_manifest.json,file,present,2498
+FedSLA-XN final,results/fedsla_prox_final200_v1_mix6_mu10_200r_seed_4/metrics.csv,results/fedsla_prox_final200_v1_mix6_mu10_200r_seed_4/metrics.csv,file,present,29316
+FedSLA-XN final,results/fedsla_prox_final200_v1_mix6_mu10_200r_seed_4/client_metrics.csv,results/fedsla_prox_final200_v1_mix6_mu10_200r_seed_4/client_metrics.csv,file,present,663642
+FedSLA-XN final,results/fedsla_prox_final200_v1_mix6_mu10_200r_seed_4/run_complete.json,results/fedsla_prox_final200_v1_mix6_mu10_200r_seed_4/run_complete.json,file,present,305
+FedSLA-XN final,results/fedsla_prox_final200_v1_mix6_mu10_200r_seed_4/prox_diagnostics.csv,results/fedsla_prox_final200_v1_mix6_mu10_200r_seed_4/prox_diagnostics.csv,file,present,193974
+FedSLA-XN final,results/fedsla_prox_final200_v1_mix10_mu0p1_200r_seed_0/config.json,results/fedsla_prox_final200_v1_mix10_mu0p1_200r_seed_0/config.json,file,present,1218
+FedSLA-XN final,results/fedsla_prox_final200_v1_mix10_mu0p1_200r_seed_0/split_manifest.json,results/fedsla_prox_final200_v1_mix10_mu0p1_200r_seed_0/split_manifest.json,file,present,4190
+FedSLA-XN final,results/fedsla_prox_final200_v1_mix10_mu0p1_200r_seed_0/metrics.csv,results/fedsla_prox_final200_v1_mix10_mu0p1_200r_seed_0/metrics.csv,file,present,27605
+FedSLA-XN final,results/fedsla_prox_final200_v1_mix10_mu0p1_200r_seed_0/client_metrics.csv,results/fedsla_prox_final200_v1_mix10_mu0p1_200r_seed_0/client_metrics.csv,file,present,1109842
+FedSLA-XN final,results/fedsla_prox_final200_v1_mix10_mu0p1_200r_seed_0/run_complete.json,results/fedsla_prox_final200_v1_mix10_mu0p1_200r_seed_0/run_complete.json,file,present,307
+FedSLA-XN final,results/fedsla_prox_final200_v1_mix10_mu0p1_200r_seed_0/prox_diagnostics.csv,results/fedsla_prox_final200_v1_mix10_mu0p1_200r_seed_0/prox_diagnostics.csv,file,present,329739
+FedSLA-XN final,results/fedsla_prox_final200_v1_mix10_mu0p1_200r_seed_1/config.json,results/fedsla_prox_final200_v1_mix10_mu0p1_200r_seed_1/config.json,file,present,1218
+FedSLA-XN final,results/fedsla_prox_final200_v1_mix10_mu0p1_200r_seed_1/split_manifest.json,results/fedsla_prox_final200_v1_mix10_mu0p1_200r_seed_1/split_manifest.json,file,present,4190
+FedSLA-XN final,results/fedsla_prox_final200_v1_mix10_mu0p1_200r_seed_1/metrics.csv,results/fedsla_prox_final200_v1_mix10_mu0p1_200r_seed_1/metrics.csv,file,present,27621
+FedSLA-XN final,results/fedsla_prox_final200_v1_mix10_mu0p1_200r_seed_1/client_metrics.csv,results/fedsla_prox_final200_v1_mix10_mu0p1_200r_seed_1/client_metrics.csv,file,present,1112130
+FedSLA-XN final,results/fedsla_prox_final200_v1_mix10_mu0p1_200r_seed_1/run_complete.json,results/fedsla_prox_final200_v1_mix10_mu0p1_200r_seed_1/run_complete.json,file,present,307
+FedSLA-XN final,results/fedsla_prox_final200_v1_mix10_mu0p1_200r_seed_1/prox_diagnostics.csv,results/fedsla_prox_final200_v1_mix10_mu0p1_200r_seed_1/prox_diagnostics.csv,file,present,329412
+FedSLA-XN final,results/fedsla_prox_final200_v1_mix10_mu0p1_200r_seed_2/config.json,results/fedsla_prox_final200_v1_mix10_mu0p1_200r_seed_2/config.json,file,present,1218
+FedSLA-XN final,results/fedsla_prox_final200_v1_mix10_mu0p1_200r_seed_2/split_manifest.json,results/fedsla_prox_final200_v1_mix10_mu0p1_200r_seed_2/split_manifest.json,file,present,4190
+FedSLA-XN final,results/fedsla_prox_final200_v1_mix10_mu0p1_200r_seed_2/metrics.csv,results/fedsla_prox_final200_v1_mix10_mu0p1_200r_seed_2/metrics.csv,file,present,27590
+FedSLA-XN final,results/fedsla_prox_final200_v1_mix10_mu0p1_200r_seed_2/client_metrics.csv,results/fedsla_prox_final200_v1_mix10_mu0p1_200r_seed_2/client_metrics.csv,file,present,1110482
+FedSLA-XN final,results/fedsla_prox_final200_v1_mix10_mu0p1_200r_seed_2/run_complete.json,results/fedsla_prox_final200_v1_mix10_mu0p1_200r_seed_2/run_complete.json,file,present,307
+FedSLA-XN final,results/fedsla_prox_final200_v1_mix10_mu0p1_200r_seed_2/prox_diagnostics.csv,results/fedsla_prox_final200_v1_mix10_mu0p1_200r_seed_2/prox_diagnostics.csv,file,present,329351
+FedSSP-XN tau=1 final,results/fedssp_xn_tau_selected_final200_v1_mix6_tau1_q64_balanced_none_200r_seed_0/config.json,results/fedssp_xn_tau_selected_final200_v1_mix6_tau1_q64_balanced_none_200r_seed_0/config.json,file,present,1307
+FedSSP-XN tau=1 final,results/fedssp_xn_tau_selected_final200_v1_mix6_tau1_q64_balanced_none_200r_seed_0/split_manifest.json,results/fedssp_xn_tau_selected_final200_v1_mix6_tau1_q64_balanced_none_200r_seed_0/split_manifest.json,file,present,2498
+FedSSP-XN tau=1 final,results/fedssp_xn_tau_selected_final200_v1_mix6_tau1_q64_balanced_none_200r_seed_0/metrics.csv,results/fedssp_xn_tau_selected_final200_v1_mix6_tau1_q64_balanced_none_200r_seed_0/metrics.csv,file,present,23845
+FedSSP-XN tau=1 final,results/fedssp_xn_tau_selected_final200_v1_mix6_tau1_q64_balanced_none_200r_seed_0/client_metrics.csv,results/fedssp_xn_tau_selected_final200_v1_mix6_tau1_q64_balanced_none_200r_seed_0/client_metrics.csv,file,present,244096
+FedSSP-XN tau=1 final,results/fedssp_xn_tau_selected_final200_v1_mix6_tau1_q64_balanced_none_200r_seed_0/run_complete.json,results/fedssp_xn_tau_selected_final200_v1_mix6_tau1_q64_balanced_none_200r_seed_0/run_complete.json,file,present,199
+FedSSP-XN tau=1 final,results/fedssp_xn_tau_selected_final200_v1_mix6_tau1_q64_balanced_none_200r_seed_0/fedssp_diagnostics.csv,results/fedssp_xn_tau_selected_final200_v1_mix6_tau1_q64_balanced_none_200r_seed_0/fedssp_diagnostics.csv,file,present,137956
+FedSSP-XN tau=1 final,results/fedssp_xn_tau_selected_final200_v1_mix6_tau1_q64_balanced_none_200r_seed_1/config.json,results/fedssp_xn_tau_selected_final200_v1_mix6_tau1_q64_balanced_none_200r_seed_1/config.json,file,present,1307
+FedSSP-XN tau=1 final,results/fedssp_xn_tau_selected_final200_v1_mix6_tau1_q64_balanced_none_200r_seed_1/split_manifest.json,results/fedssp_xn_tau_selected_final200_v1_mix6_tau1_q64_balanced_none_200r_seed_1/split_manifest.json,file,present,2498
+FedSSP-XN tau=1 final,results/fedssp_xn_tau_selected_final200_v1_mix6_tau1_q64_balanced_none_200r_seed_1/metrics.csv,results/fedssp_xn_tau_selected_final200_v1_mix6_tau1_q64_balanced_none_200r_seed_1/metrics.csv,file,present,23873
+FedSSP-XN tau=1 final,results/fedssp_xn_tau_selected_final200_v1_mix6_tau1_q64_balanced_none_200r_seed_1/client_metrics.csv,results/fedssp_xn_tau_selected_final200_v1_mix6_tau1_q64_balanced_none_200r_seed_1/client_metrics.csv,file,present,244149
+FedSSP-XN tau=1 final,results/fedssp_xn_tau_selected_final200_v1_mix6_tau1_q64_balanced_none_200r_seed_1/run_complete.json,results/fedssp_xn_tau_selected_final200_v1_mix6_tau1_q64_balanced_none_200r_seed_1/run_complete.json,file,present,199
+FedSSP-XN tau=1 final,results/fedssp_xn_tau_selected_final200_v1_mix6_tau1_q64_balanced_none_200r_seed_1/fedssp_diagnostics.csv,results/fedssp_xn_tau_selected_final200_v1_mix6_tau1_q64_balanced_none_200r_seed_1/fedssp_diagnostics.csv,file,present,137917
+FedSSP-XN tau=1 final,results/fedssp_xn_tau_selected_final200_v1_mix6_tau1_q64_balanced_none_200r_seed_2/config.json,results/fedssp_xn_tau_selected_final200_v1_mix6_tau1_q64_balanced_none_200r_seed_2/config.json,file,present,1307
+FedSSP-XN tau=1 final,results/fedssp_xn_tau_selected_final200_v1_mix6_tau1_q64_balanced_none_200r_seed_2/split_manifest.json,results/fedssp_xn_tau_selected_final200_v1_mix6_tau1_q64_balanced_none_200r_seed_2/split_manifest.json,file,present,2498
+FedSSP-XN tau=1 final,results/fedssp_xn_tau_selected_final200_v1_mix6_tau1_q64_balanced_none_200r_seed_2/metrics.csv,results/fedssp_xn_tau_selected_final200_v1_mix6_tau1_q64_balanced_none_200r_seed_2/metrics.csv,file,present,23960
+FedSSP-XN tau=1 final,results/fedssp_xn_tau_selected_final200_v1_mix6_tau1_q64_balanced_none_200r_seed_2/client_metrics.csv,results/fedssp_xn_tau_selected_final200_v1_mix6_tau1_q64_balanced_none_200r_seed_2/client_metrics.csv,file,present,244202
+FedSSP-XN tau=1 final,results/fedssp_xn_tau_selected_final200_v1_mix6_tau1_q64_balanced_none_200r_seed_2/run_complete.json,results/fedssp_xn_tau_selected_final200_v1_mix6_tau1_q64_balanced_none_200r_seed_2/run_complete.json,file,present,199
+FedSSP-XN tau=1 final,results/fedssp_xn_tau_selected_final200_v1_mix6_tau1_q64_balanced_none_200r_seed_2/fedssp_diagnostics.csv,results/fedssp_xn_tau_selected_final200_v1_mix6_tau1_q64_balanced_none_200r_seed_2/fedssp_diagnostics.csv,file,present,138173
+FedSSP-XN tau=1 final,results/fedssp_xn_tau_selected_final200_v1_mix6_tau1_q64_balanced_none_200r_seed_3/config.json,results/fedssp_xn_tau_selected_final200_v1_mix6_tau1_q64_balanced_none_200r_seed_3/config.json,file,present,1307
+FedSSP-XN tau=1 final,results/fedssp_xn_tau_selected_final200_v1_mix6_tau1_q64_balanced_none_200r_seed_3/split_manifest.json,results/fedssp_xn_tau_selected_final200_v1_mix6_tau1_q64_balanced_none_200r_seed_3/split_manifest.json,file,present,2498
+FedSSP-XN tau=1 final,results/fedssp_xn_tau_selected_final200_v1_mix6_tau1_q64_balanced_none_200r_seed_3/metrics.csv,results/fedssp_xn_tau_selected_final200_v1_mix6_tau1_q64_balanced_none_200r_seed_3/metrics.csv,file,present,23845
+FedSSP-XN tau=1 final,results/fedssp_xn_tau_selected_final200_v1_mix6_tau1_q64_balanced_none_200r_seed_3/client_metrics.csv,results/fedssp_xn_tau_selected_final200_v1_mix6_tau1_q64_balanced_none_200r_seed_3/client_metrics.csv,file,present,244197
+FedSSP-XN tau=1 final,results/fedssp_xn_tau_selected_final200_v1_mix6_tau1_q64_balanced_none_200r_seed_3/run_complete.json,results/fedssp_xn_tau_selected_final200_v1_mix6_tau1_q64_balanced_none_200r_seed_3/run_complete.json,file,present,199
+FedSSP-XN tau=1 final,results/fedssp_xn_tau_selected_final200_v1_mix6_tau1_q64_balanced_none_200r_seed_3/fedssp_diagnostics.csv,results/fedssp_xn_tau_selected_final200_v1_mix6_tau1_q64_balanced_none_200r_seed_3/fedssp_diagnostics.csv,file,present,138203
+FedSSP-XN tau=1 final,results/fedssp_xn_tau_selected_final200_v1_mix6_tau1_q64_balanced_none_200r_seed_4/config.json,results/fedssp_xn_tau_selected_final200_v1_mix6_tau1_q64_balanced_none_200r_seed_4/config.json,file,present,1307
+FedSSP-XN tau=1 final,results/fedssp_xn_tau_selected_final200_v1_mix6_tau1_q64_balanced_none_200r_seed_4/split_manifest.json,results/fedssp_xn_tau_selected_final200_v1_mix6_tau1_q64_balanced_none_200r_seed_4/split_manifest.json,file,present,2498
+FedSSP-XN tau=1 final,results/fedssp_xn_tau_selected_final200_v1_mix6_tau1_q64_balanced_none_200r_seed_4/metrics.csv,results/fedssp_xn_tau_selected_final200_v1_mix6_tau1_q64_balanced_none_200r_seed_4/metrics.csv,file,present,23928
+FedSSP-XN tau=1 final,results/fedssp_xn_tau_selected_final200_v1_mix6_tau1_q64_balanced_none_200r_seed_4/client_metrics.csv,results/fedssp_xn_tau_selected_final200_v1_mix6_tau1_q64_balanced_none_200r_seed_4/client_metrics.csv,file,present,244064
+FedSSP-XN tau=1 final,results/fedssp_xn_tau_selected_final200_v1_mix6_tau1_q64_balanced_none_200r_seed_4/run_complete.json,results/fedssp_xn_tau_selected_final200_v1_mix6_tau1_q64_balanced_none_200r_seed_4/run_complete.json,file,present,199
+FedSSP-XN tau=1 final,results/fedssp_xn_tau_selected_final200_v1_mix6_tau1_q64_balanced_none_200r_seed_4/fedssp_diagnostics.csv,results/fedssp_xn_tau_selected_final200_v1_mix6_tau1_q64_balanced_none_200r_seed_4/fedssp_diagnostics.csv,file,present,138227
+FedSSP-XN tau=1 final,results/fedssp_xn_tau_selected_final200_v1_mix10_tau1_q64_balanced_none_200r_seed_0/config.json,results/fedssp_xn_tau_selected_final200_v1_mix10_tau1_q64_balanced_none_200r_seed_0/config.json,file,present,1309
+FedSSP-XN tau=1 final,results/fedssp_xn_tau_selected_final200_v1_mix10_tau1_q64_balanced_none_200r_seed_0/split_manifest.json,results/fedssp_xn_tau_selected_final200_v1_mix10_tau1_q64_balanced_none_200r_seed_0/split_manifest.json,file,present,4190
+FedSSP-XN tau=1 final,results/fedssp_xn_tau_selected_final200_v1_mix10_tau1_q64_balanced_none_200r_seed_0/metrics.csv,results/fedssp_xn_tau_selected_final200_v1_mix10_tau1_q64_balanced_none_200r_seed_0/metrics.csv,file,present,23956
+FedSSP-XN tau=1 final,results/fedssp_xn_tau_selected_final200_v1_mix10_tau1_q64_balanced_none_200r_seed_0/client_metrics.csv,results/fedssp_xn_tau_selected_final200_v1_mix10_tau1_q64_balanced_none_200r_seed_0/client_metrics.csv,file,present,409796
+FedSSP-XN tau=1 final,results/fedssp_xn_tau_selected_final200_v1_mix10_tau1_q64_balanced_none_200r_seed_0/run_complete.json,results/fedssp_xn_tau_selected_final200_v1_mix10_tau1_q64_balanced_none_200r_seed_0/run_complete.json,file,present,200
+FedSSP-XN tau=1 final,results/fedssp_xn_tau_selected_final200_v1_mix10_tau1_q64_balanced_none_200r_seed_0/fedssp_diagnostics.csv,results/fedssp_xn_tau_selected_final200_v1_mix10_tau1_q64_balanced_none_200r_seed_0/fedssp_diagnostics.csv,file,present,228381
+FedSSP-XN tau=1 final,results/fedssp_xn_tau_selected_final200_v1_mix10_tau1_q64_balanced_none_200r_seed_1/config.json,results/fedssp_xn_tau_selected_final200_v1_mix10_tau1_q64_balanced_none_200r_seed_1/config.json,file,present,1309
+FedSSP-XN tau=1 final,results/fedssp_xn_tau_selected_final200_v1_mix10_tau1_q64_balanced_none_200r_seed_1/split_manifest.json,results/fedssp_xn_tau_selected_final200_v1_mix10_tau1_q64_balanced_none_200r_seed_1/split_manifest.json,file,present,4190
+FedSSP-XN tau=1 final,results/fedssp_xn_tau_selected_final200_v1_mix10_tau1_q64_balanced_none_200r_seed_1/metrics.csv,results/fedssp_xn_tau_selected_final200_v1_mix10_tau1_q64_balanced_none_200r_seed_1/metrics.csv,file,present,23966
+FedSSP-XN tau=1 final,results/fedssp_xn_tau_selected_final200_v1_mix10_tau1_q64_balanced_none_200r_seed_1/client_metrics.csv,results/fedssp_xn_tau_selected_final200_v1_mix10_tau1_q64_balanced_none_200r_seed_1/client_metrics.csv,file,present,410043
+FedSSP-XN tau=1 final,results/fedssp_xn_tau_selected_final200_v1_mix10_tau1_q64_balanced_none_200r_seed_1/run_complete.json,results/fedssp_xn_tau_selected_final200_v1_mix10_tau1_q64_balanced_none_200r_seed_1/run_complete.json,file,present,200
+FedSSP-XN tau=1 final,results/fedssp_xn_tau_selected_final200_v1_mix10_tau1_q64_balanced_none_200r_seed_1/fedssp_diagnostics.csv,results/fedssp_xn_tau_selected_final200_v1_mix10_tau1_q64_balanced_none_200r_seed_1/fedssp_diagnostics.csv,file,present,228517
+FedSSP-XN tau=1 final,results/fedssp_xn_tau_selected_final200_v1_mix10_tau1_q64_balanced_none_200r_seed_2/config.json,results/fedssp_xn_tau_selected_final200_v1_mix10_tau1_q64_balanced_none_200r_seed_2/config.json,file,present,1309
+FedSSP-XN tau=1 final,results/fedssp_xn_tau_selected_final200_v1_mix10_tau1_q64_balanced_none_200r_seed_2/split_manifest.json,results/fedssp_xn_tau_selected_final200_v1_mix10_tau1_q64_balanced_none_200r_seed_2/split_manifest.json,file,present,4190
+FedSSP-XN tau=1 final,results/fedssp_xn_tau_selected_final200_v1_mix10_tau1_q64_balanced_none_200r_seed_2/metrics.csv,results/fedssp_xn_tau_selected_final200_v1_mix10_tau1_q64_balanced_none_200r_seed_2/metrics.csv,file,present,23976
+FedSSP-XN tau=1 final,results/fedssp_xn_tau_selected_final200_v1_mix10_tau1_q64_balanced_none_200r_seed_2/client_metrics.csv,results/fedssp_xn_tau_selected_final200_v1_mix10_tau1_q64_balanced_none_200r_seed_2/client_metrics.csv,file,present,409860
+FedSSP-XN tau=1 final,results/fedssp_xn_tau_selected_final200_v1_mix10_tau1_q64_balanced_none_200r_seed_2/run_complete.json,results/fedssp_xn_tau_selected_final200_v1_mix10_tau1_q64_balanced_none_200r_seed_2/run_complete.json,file,present,200
+FedSSP-XN tau=1 final,results/fedssp_xn_tau_selected_final200_v1_mix10_tau1_q64_balanced_none_200r_seed_2/fedssp_diagnostics.csv,results/fedssp_xn_tau_selected_final200_v1_mix10_tau1_q64_balanced_none_200r_seed_2/fedssp_diagnostics.csv,file,present,228376
+FedSSP-XN tau screen,results/fedssp_xn_tau_screen_v1_mix6_tau1_q64_balanced_none_100r_seed_0/config.json,results/fedssp_xn_tau_screen_v1_mix6_tau1_q64_balanced_none_100r_seed_0/config.json,file,present,1296
+FedSSP-XN tau screen,results/fedssp_xn_tau_screen_v1_mix6_tau1_q64_balanced_none_100r_seed_0/split_manifest.json,results/fedssp_xn_tau_screen_v1_mix6_tau1_q64_balanced_none_100r_seed_0/split_manifest.json,file,present,2498
+FedSSP-XN tau screen,results/fedssp_xn_tau_screen_v1_mix6_tau1_q64_balanced_none_100r_seed_0/metrics.csv,results/fedssp_xn_tau_screen_v1_mix6_tau1_q64_balanced_none_100r_seed_0/metrics.csv,file,present,11936
+FedSSP-XN tau screen,results/fedssp_xn_tau_screen_v1_mix6_tau1_q64_balanced_none_100r_seed_0/client_metrics.csv,results/fedssp_xn_tau_screen_v1_mix6_tau1_q64_balanced_none_100r_seed_0/client_metrics.csv,file,present,122059
+FedSSP-XN tau screen,results/fedssp_xn_tau_screen_v1_mix6_tau1_q64_balanced_none_100r_seed_0/run_complete.json,results/fedssp_xn_tau_screen_v1_mix6_tau1_q64_balanced_none_100r_seed_0/run_complete.json,file,present,199
+FedSSP-XN tau screen,results/fedssp_xn_tau_screen_v1_mix6_tau1_q64_balanced_none_100r_seed_0/fedssp_diagnostics.csv,results/fedssp_xn_tau_screen_v1_mix6_tau1_q64_balanced_none_100r_seed_0/fedssp_diagnostics.csv,file,present,67611
+FedSSP-XN tau screen,results/fedssp_xn_tau_screen_v1_mix6_tau10_q64_balanced_none_100r_seed_0/config.json,results/fedssp_xn_tau_screen_v1_mix6_tau10_q64_balanced_none_100r_seed_0/config.json,file,present,1298
+FedSSP-XN tau screen,results/fedssp_xn_tau_screen_v1_mix6_tau10_q64_balanced_none_100r_seed_0/split_manifest.json,results/fedssp_xn_tau_screen_v1_mix6_tau10_q64_balanced_none_100r_seed_0/split_manifest.json,file,present,2498
+FedSSP-XN tau screen,results/fedssp_xn_tau_screen_v1_mix6_tau10_q64_balanced_none_100r_seed_0/metrics.csv,results/fedssp_xn_tau_screen_v1_mix6_tau10_q64_balanced_none_100r_seed_0/metrics.csv,file,present,11972
+FedSSP-XN tau screen,results/fedssp_xn_tau_screen_v1_mix6_tau10_q64_balanced_none_100r_seed_0/client_metrics.csv,results/fedssp_xn_tau_screen_v1_mix6_tau10_q64_balanced_none_100r_seed_0/client_metrics.csv,file,present,122117
+FedSSP-XN tau screen,results/fedssp_xn_tau_screen_v1_mix6_tau10_q64_balanced_none_100r_seed_0/run_complete.json,results/fedssp_xn_tau_screen_v1_mix6_tau10_q64_balanced_none_100r_seed_0/run_complete.json,file,present,199
+FedSSP-XN tau screen,results/fedssp_xn_tau_screen_v1_mix6_tau10_q64_balanced_none_100r_seed_0/fedssp_diagnostics.csv,results/fedssp_xn_tau_screen_v1_mix6_tau10_q64_balanced_none_100r_seed_0/fedssp_diagnostics.csv,file,present,67469
+FedSSP-XN tau screen,results/fedssp_xn_tau_screen_v1_mix10_tau1_q64_balanced_none_100r_seed_0/config.json,results/fedssp_xn_tau_screen_v1_mix10_tau1_q64_balanced_none_100r_seed_0/config.json,file,present,1298
+FedSSP-XN tau screen,results/fedssp_xn_tau_screen_v1_mix10_tau1_q64_balanced_none_100r_seed_0/split_manifest.json,results/fedssp_xn_tau_screen_v1_mix10_tau1_q64_balanced_none_100r_seed_0/split_manifest.json,file,present,4190
+FedSSP-XN tau screen,results/fedssp_xn_tau_screen_v1_mix10_tau1_q64_balanced_none_100r_seed_0/metrics.csv,results/fedssp_xn_tau_screen_v1_mix10_tau1_q64_balanced_none_100r_seed_0/metrics.csv,file,present,12039
+FedSSP-XN tau screen,results/fedssp_xn_tau_screen_v1_mix10_tau1_q64_balanced_none_100r_seed_0/client_metrics.csv,results/fedssp_xn_tau_screen_v1_mix10_tau1_q64_balanced_none_100r_seed_0/client_metrics.csv,file,present,204680
+FedSSP-XN tau screen,results/fedssp_xn_tau_screen_v1_mix10_tau1_q64_balanced_none_100r_seed_0/run_complete.json,results/fedssp_xn_tau_screen_v1_mix10_tau1_q64_balanced_none_100r_seed_0/run_complete.json,file,present,200
+FedSSP-XN tau screen,results/fedssp_xn_tau_screen_v1_mix10_tau1_q64_balanced_none_100r_seed_0/fedssp_diagnostics.csv,results/fedssp_xn_tau_screen_v1_mix10_tau1_q64_balanced_none_100r_seed_0/fedssp_diagnostics.csv,file,present,112089
+FedSSP-XN tau screen,results/fedssp_xn_tau_screen_v1_mix10_tau10_q64_balanced_none_100r_seed_0/config.json,results/fedssp_xn_tau_screen_v1_mix10_tau10_q64_balanced_none_100r_seed_0/config.json,file,present,1300
+FedSSP-XN tau screen,results/fedssp_xn_tau_screen_v1_mix10_tau10_q64_balanced_none_100r_seed_0/split_manifest.json,results/fedssp_xn_tau_screen_v1_mix10_tau10_q64_balanced_none_100r_seed_0/split_manifest.json,file,present,4190
+FedSSP-XN tau screen,results/fedssp_xn_tau_screen_v1_mix10_tau10_q64_balanced_none_100r_seed_0/metrics.csv,results/fedssp_xn_tau_screen_v1_mix10_tau10_q64_balanced_none_100r_seed_0/metrics.csv,file,present,12011
+FedSSP-XN tau screen,results/fedssp_xn_tau_screen_v1_mix10_tau10_q64_balanced_none_100r_seed_0/client_metrics.csv,results/fedssp_xn_tau_screen_v1_mix10_tau10_q64_balanced_none_100r_seed_0/client_metrics.csv,file,present,204836
+FedSSP-XN tau screen,results/fedssp_xn_tau_screen_v1_mix10_tau10_q64_balanced_none_100r_seed_0/run_complete.json,results/fedssp_xn_tau_screen_v1_mix10_tau10_q64_balanced_none_100r_seed_0/run_complete.json,file,present,200
+FedSSP-XN tau screen,results/fedssp_xn_tau_screen_v1_mix10_tau10_q64_balanced_none_100r_seed_0/fedssp_diagnostics.csv,results/fedssp_xn_tau_screen_v1_mix10_tau10_q64_balanced_none_100r_seed_0/fedssp_diagnostics.csv,file,present,112749
